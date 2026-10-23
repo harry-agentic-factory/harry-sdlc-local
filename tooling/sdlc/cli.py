@@ -150,6 +150,11 @@ def run(argv: list[str] | None = None) -> dict:
     a.add_argument("story", help="ID story")
     a.add_argument("status", help="spec_func|spec_func_validated|spec_tech|spec_validated|feature_validated|"
                    "implemented|reviewed|deployed|recette_ok|accepted|done")
+    a.add_argument("--force-reason", default=None,
+                   help="RATTRAPAGE d'un fait deja survenu : autorise un saut vers l'avant "
+                        "vers un statut de FAIT (implemented|reviewed|deployed|recette_ok). "
+                        "Jamais vers un statut a signature humaine (accepted|done|*_validated). "
+                        "Toujours journalise.")
     a = sub.add_parser("review-findings",
                        help="les constats d'une revue de gate, tels que la gate les lit — "
                             "a construire le verdict depuis eux, jamais en les retapant")
@@ -433,7 +438,7 @@ def run(argv: list[str] | None = None) -> dict:
     if args.cmd == "next":
         return {"epic": args.epic, "next": s.next(args.epic)}
     if args.cmd == "set-status":
-        return dataclasses.asdict(s.set_status(args.story, args.status))
+        return dataclasses.asdict(s.set_status(args.story, args.status, args.force_reason))
     if args.cmd == "set-source":
         return dataclasses.asdict(s.set_source(args.story, args.kind, args.ref, args.url, args.at))
     if args.cmd == "review-findings":
