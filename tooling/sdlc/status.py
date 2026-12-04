@@ -55,6 +55,9 @@ def _build_allowed() -> dict[Status, set[Status]]:
     # (`sdlc reject --to spec_tech|spec_func`), e.g. after a `returned` verdict of the feature gate.
     for s in (Status.SPEC_VALIDATED, Status.FEATURE_VALIDATED):
         allowed[s].update({Status.SPEC_TECH, Status.SPEC_FUNC})
+    # Feature TRIVIALE (taille notée dans `decisions.md`) : les deux gates de story sont sautées, la gate feature
+    # (un verdict, signé par le créateur de la feature) prend les stories directement en SPEC_TECH.
+    allowed[Status.SPEC_TECH].add(Status.FEATURE_VALIDATED)
     # rejet routé : une review/recette KO peut repartir vers le dev (implemented), la conception
     # (spec_tech, ré-analyse) ou le fonctionnel (spec_func) — c'est la gate humaine qui choisit.
     for s in (Status.REVIEWED, Status.DEPLOYED, Status.RECETTE_OK):
