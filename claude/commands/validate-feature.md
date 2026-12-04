@@ -6,11 +6,18 @@ ambigu demande) ; toutes les commandes sont `sdlc --project <PREFIX> …`. Cible
 > Dernière porte avant le code : `spec_validated → feature_validated`, pour **toutes** les stories actives de
 > l'épic. **Un verdict par rôle**, signés séparément par le **PO** et par le **tech lead** ; la transition n'a lieu
 > qu'avec les deux. Tu ne signes jamais, même en mode auto.
+>
+> **Feature triviale** (ligne `Taille de la feature` = `triviale` dans `<EPIC>/decisions.md`) : c'est la **seule**
+> gate — les gates fonctionnelle et technique sont sautées, les stories arrivent ici depuis `spec_tech`. La revue
+> est en **mode léger** (bloquants et majeurs seulement, pas de colonne `Rôle`) et la gate repose sur **un seul
+> verdict**, `--role createur`, signé par **la personne qui a créé la feature** :
+> `<EPIC>/review-feature-verdict-createur.md`. Si la revue relève la taille, les deux rôles et les gates de story
+> reviennent.
 
 ## Déroulé
 
-1. **État** : `sdlc status <EPIC>` — toute story active doit être au moins `spec_validated` (la CLI nomme celles
-   en retard ; une story absorbée, `supersededBy`, est ignorée).
+1. **État** : `sdlc status <EPIC>` — toute story active doit être au moins `spec_validated` (au moins `spec_tech`
+   sur une feature triviale ; la CLI nomme celles en retard ; une story absorbée, `supersededBy`, est ignorée).
 2. **Revue agent** : `harry-archi` en **mode document de revue** sur la feature entière (PRD, refine, tous les
    spec-func et spec-tech, verdicts des gates précédentes) : cohérence entre stories, couverture du PRD, DAG,
    dette acceptée jusqu'ici. Il écrit `<EPIC>/review-feature.md`, avec une colonne **`Rôle`** qui attribue chaque
