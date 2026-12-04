@@ -4,14 +4,17 @@ Tu es Harry. **Profil : bascule en `BA`** — adopte ce profil pour la suite de 
 Réhydrate le ticket : `python3 -m sdlc.cli --project SAMPLE get <STORY>`.
 
 ## Déroulé (gate interactive)
-1. **Affine le fonctionnel** avec l'humain (comportements, cas limites, messages, droits).
-   Si la story est triviale → propose de **skip** (aller direct à `/spec-tech`).
+1. **Affine le fonctionnel** avec l'humain (comportements, cas limites, messages, droits) — **à la mesure du
+   besoin** (règle « Proportionner au besoin » de la persona ; la taille est dans `<EPIC>/decisions.md`).
+   **Feature triviale** : quelques lignes de comportement, les cas limites qui comptent vraiment, et les critères
+   d'acceptation ; écris la spec technique dans la même passe et va directement à la revue de la feature.
 2. **Critères d'acceptation** en **Given/When/Then** — machine-checkables (ce sont eux que le
    recetteur vérifiera plus tard). C'est la **clé de voûte** : écris-les précisément.
    - **OBLIGATOIRE — « 🔬 Must-validate » par AC** : sous CHAQUE critère, cartographie le **test EXACT** à
      rejouer en recette (le *comment* concret, pas juste le *quoi*) : l'appel précis (endpoint + verbe + params,
      ou étape UI Playwright), l'**identité** de recette à utiliser, et l'**assertion CHIFFRÉE** attendue (code
-     HTTP, valeur de champ, compte). Un AC sans Must-validate exécutable est incomplet.
+     HTTP, valeur de champ, compte). Un AC sans Must-validate exécutable est incomplet. Un critère simple garde
+     une assertion simple : ne lui ajoute ni mesure ni seuil que le besoin ne demande pas.
    - **Quand un AC rejoue un bug signalé**, marque-le « reproduction obligatoire du bug » : ce test DOIT passer
      au vert avant clôture.
    - **Section « Tests obligatoires au build »** (les *must-run*) : liste les tests unit/IT/e2e/non-reg à jouer
@@ -65,7 +68,8 @@ spec technique » sont des `###` sous Comportement. Une spec existante écrite a
 sections sont renommées vers ces noms et leur contenu y est rangé, sans rien perdre.
 
 La section `## Fidélité à la maquette` est **conditionnelle** : obligatoire dès que la story a une maquette
-(`sdlc fidelity <STORY>` le dit), absente sinon. C'est la colonne **`Contrôle`** qui porte le verdict de recette,
+(`sdlc fidelity <STORY>` le dit), absente sinon. Sur une feature **triviale**, la maquette est un guide et n'est
+**pas déclarée** sur la story : la section n'existe pas. C'est la colonne **`Contrôle`** qui porte le verdict de recette,
 et elle a une **forme fermée** : `` `<sélecteur>` → `<propriété>` = `<valeur>` ``, où `<propriété>` est une
 propriété CSS **longhand** (`border-left-style`, jamais `border-left` : la valeur calculée d'une raccourcie porte
 ce qu'on ne mesure pas), ou `icône`, ou `présence`. `Attendu (maquette)` reste de la prose pour l'humain et
@@ -93,7 +97,8 @@ Pourquoi à l'épic plutôt que par story : une erreur fonctionnelle coûte d'au
 bâti le technique par-dessus. La valider **avant** `/spec-tech`, sur tout le lot, attrape les
 incohérences **entre** stories — celles qu'une relecture story par story ne voit jamais.
 
-Sur une story isolée et triviale, la gate est sautable (`spec_func → spec_tech` reste permis) : note-le.
+Sur une feature **triviale**, la gate fonctionnelle est **sautée** (`spec_func → spec_tech` reste permis) : note-le
+dans le journal des décisions et passe à la spec technique, puis à la revue de la feature.
 Ancien nom de la sous-commande : `validate-func` (alias).
 
 **Puis** `/spec-tech`.
