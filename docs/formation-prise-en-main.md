@@ -43,18 +43,16 @@ claude --version       # Claude Code installé et connecté
 Le moteur n'a jamais été testé sous Windows : aucun de ses scripts ni de sa documentation ne mentionne
 Windows, WSL ou Git Bash. Trois points durs, mesurés par lecture de `install.sh` et de `bin/sdlc` :
 
-1. **`python3` doit exister dans le PATH de Git Bash.** `install.sh` et `bin/sdlc` l'appellent par ce nom
-   exact. L'installateur python.org pose `python.exe`, pas `python3.exe`. Vérifier :
+1. **`python3` doit répondre dans Git Bash.** Le cœur du moteur est un programme Python (zéro dépendance
+   tierce, pas de venv, pas de `pip install`) et `bin/sdlc` l'appelle par ce nom exact. Le Python du
+   **Microsoft Store** pose `python3.exe` ; celui de python.org ne pose que `python.exe`. Donc : installer
+   Python depuis le Store, et vérifier :
    ```bash
    python3 --version
    ```
-   S'il répond « command not found », poser un relais une fois pour toutes :
-   ```bash
-   mkdir -p ~/.local/bin
-   printf '#!/bin/sh\nexec python "$@"\n' > ~/.local/bin/python3
-   chmod +x ~/.local/bin/python3
-   echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
-   ```
+   *Version requise* : le `pyproject.toml` déclare `>=3.11`, mais ce plancher n'est lu que par `pip`/`uv`.
+   Mesuré le 8 décembre : tout le paquet compile et les commandes passent sous **Python 3.9.6** — c'est ce
+   python-là qui a fait tourner le rejeu complet. Ne bloque pas un poste sur ce motif.
 2. **Les liens symboliques.** L'installation ne copie rien : elle pose des **liens** de `~/.claude/...`
    vers le moteur. Sous Git Bash, `ln -s` **copie** le fichier au lieu de lier, sauf si les deux
    conditions suivantes sont réunies :
@@ -548,7 +546,7 @@ Rejeu complet sur `main` (`0.10.0-dev+c982464`), projet jouet, 26 échanges.
 
 | # | Ce qui se passe | Impact | Contournement en atelier |
 |---|---|---|---|
-| **1** | **Douze fichiers du moteur** (6 commandes, 5 agents, la persona) disent de lancer `python3 -m sdlc.cli …`. Cette invocation échoue depuis n'importe quel dépôt de code (`No module named 'sdlc'`) : elle suppose un `cwd` dans `harry-sdlc-local/tooling`. | **Bloquant.** Au premier rejeu, la session a conclu « l'outil d'état n'est pas installable ici » et a écrit tous les `.md` **sans jamais créer les tickets** : `sdlc list` restait vide, donc aucune gate, aucun `run-ticket`. | Correctif d'une ligne, à passer en PR : `grep -rl "python3 -m sdlc.cli" claude/ \| xargs sed -i '' 's#python3 -m sdlc\.cli#sdlc#g'`. Après correction, le parcours complet passe. **À faire avant l'atelier.** |
+| **1** | **Douze fichiers du moteur** (6 commandes, 5 agents, la persona) disaient de lancer `python3 -m sdlc.cli …`. Cette invocation échoue depuis n'importe quel dépôt de code (`No module named 'sdlc'`) : elle suppose un `cwd` dans `harry-sdlc-local/tooling`. | **Bloquant.** Au premier rejeu, la session a conclu « l'outil d'état n'est pas installable ici » et a écrit tous les `.md` **sans jamais créer les tickets** : `sdlc list` restait vide, donc aucune gate, aucun `run-ticket`. | **Corrigé par la PR #74** (`fix/sdlc-cli-invocation`, CI verte). Si elle n'est pas encore mergée au moment de l'atelier, installe le moteur depuis cette branche. Contrôle : `grep -rn "python3 -m sdlc.cli" claude/` ne doit rien rendre. |
 | **2** | `deploy-target … --env dev` renvoie `"label": "prod"` et `autoDeploy: false`. | L'agent `deployer` s'arrête et demande une autorisation explicite en disant qu'il vise une cible « étiquetée prod ». | Inoffensif : tu autorises. À corriger côté moteur. |
 | **3** | `status.json` garde `"branch": null` alors que le worktree et la branche existent (`feat/…`). L'artefact `review.md` n'est pas enregistré dans `artifacts`. | Cosmétique, mais `sdlc get` ne dit pas où est le code. | Rien. |
 | **4** | Le découpage nomme les stories `US-1`, `US-2` — sans préfixe projet. La CLI accepte. | Ambigu dès qu'il y a deux épics. | Demande explicitement des identifiants préfixés au `/refine`. |
