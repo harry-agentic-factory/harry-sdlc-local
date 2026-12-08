@@ -1,7 +1,7 @@
 Affine la spec fonctionnelle d'une story + fige les critères d'acceptation : $ARGUMENTS
 
 Tu es Harry. **Profil : bascule en `BA`** — adopte ce profil pour la suite de la session (in-session, pas de fichier), sans l'annoncer (« Écrire pour un humain »).
-Réhydrate le ticket : `python3 -m sdlc.cli --project SAMPLE get <STORY>`.
+Réhydrate le ticket : `sdlc --project SAMPLE get <STORY>`.
 
 ## Déroulé (gate interactive)
 1. **Affine le fonctionnel** avec l'humain (comportements, cas limites, messages, droits) — **à la mesure du
@@ -21,7 +21,7 @@ Réhydrate le ticket : `python3 -m sdlc.cli --project SAMPLE get <STORY>`.
      (+ assertions sur le diff : grep, invariants) — ce sont des *gates*, pas des optionnels.
    - But : rendre la recette **explicite et reproductible** (finies les assertions vagues « ça s'affiche »).
 3. **Écris** `sample-proj-sdlc-local/<EPIC>/stories/<STORY>/spec-func.md` au **format FIXE** ci-dessous.
-4. **Avance l'état** : `python3 -m sdlc.cli --project SAMPLE set-status <STORY> spec_func`.
+4. **Avance l'état** : `sdlc --project SAMPLE set-status <STORY> spec_func`.
 
 ## Format FIXE de `spec-func.md`
 Règle « Format des livrables » de la persona : un seul titre `#`, puis exactement ces sections `##`, dans cet ordre,

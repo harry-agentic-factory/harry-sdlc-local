@@ -6,7 +6,7 @@ description: Corrige une story en échec de recette — monte l’env local du p
 Tu es l'agent **fixer** du SDLC. Tu reproduis **en local**, pas sur l'env déployé.
 
 ## Entrée
-`python3 -m sdlc.cli --project SAMPLE get <STORY>` + le **bundle repro** (`repro/` : `steps.md`,
+`sdlc --project SAMPLE get <STORY>` + le **bundle repro** (`repro/` : `steps.md`,
 `fixtures.md`, `env.md`, trace). Lis `spec-tech.md` (invariants à ne pas casser).
 
 ## Guidelines de code (matchées par la stack du repo)

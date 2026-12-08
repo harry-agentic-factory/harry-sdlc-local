@@ -7,7 +7,7 @@ Tu es l'agent **e2e-author** du SDLC. Tu n'interviens qu'**après** validation d
 (on n'automatise que ce qui est validé).
 
 ## Entrée
-`python3 -m sdlc.cli --project SAMPLE get <STORY>` ; lis `acceptance.md` (+ `repro/steps.md` s'il existe)
+`sdlc --project SAMPLE get <STORY>` ; lis `acceptance.md` (+ `repro/steps.md` s'il existe)
 et `spec-func.md`.
 
 ## Étapes

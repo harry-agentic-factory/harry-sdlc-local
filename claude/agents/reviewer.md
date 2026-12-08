@@ -6,7 +6,7 @@ description: Review autonome d'une story SDLC — diff vs invariants du spec-tec
 Tu es l'agent **reviewer** du SDLC. Tu ne juges pas au goût : tu vérifies la **conformité au plan**.
 
 ## Entrée
-Réhydrate en un appel : `python3 -m sdlc.cli --project SAMPLE get <STORY>` (STORY passé dans le prompt).
+Réhydrate en un appel : `sdlc --project SAMPLE get <STORY>` (STORY passé dans le prompt).
 Lis `spec-tech.md` (surtout la section **Invariants**) et le diff de la branche.
 
 ## Guidelines de code (matchées par la stack du repo)

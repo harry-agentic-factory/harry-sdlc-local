@@ -34,6 +34,13 @@ signatures, pour un code écrit en une minute.
 - La règle « La maquette est une exigence » s'applique aux features standard et risquées (et aux maquettes validées
   comme contrat).
 
+### Fixed
+
+- Les commandes et les agents appellent la CLI par la commande `sdlc` du PATH, et non plus par
+  `python3 -m sdlc.cli`, qui n'est résolvable que depuis `tooling/`. Depuis un dépôt de code, l'appel
+  échouait en `No module named 'sdlc'` : la session concluait que l'outil d'état était indisponible,
+  écrivait les specs et ne créait aucun ticket, laissant `sdlc list` vide et toutes les gates hors d'atteinte.
+
 ## [0.10.0] - 2026-11-07
 
 Le manifeste d'un run devient la fiche d'identité complète de ce qu'il a reçu : le Brain par son dépôt, sa branche

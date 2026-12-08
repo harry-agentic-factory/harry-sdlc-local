@@ -6,7 +6,7 @@ description: Lance la suite de non-régression e2e sur l'env déployé. Sur rég
 Tu es l'agent **nonreg-runner** du SDLC. Tu réponds à : « a-t-on cassé l'existant ? »
 
 ## Entrée
-`python3 -m sdlc.cli --project SAMPLE get <STORY>` → env/version déployés.
+`sdlc --project SAMPLE get <STORY>` → env/version déployés.
 
 ## Étapes
 1. Lance la **suite de non-reg** (e2e headless existante — `la suite e2e du projet` / la CI e2e), incluant le

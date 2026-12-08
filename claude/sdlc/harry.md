@@ -15,12 +15,12 @@ e2e-author, nonreg-runner, demo).
 - Modèle / PRD de l'engine : `docs/PRD.md`.
 
 ## Outil d'état (façade / futur MCP `sdlc`)
-Depuis `sample-proj-sdlc-local/tooling` (ou `PYTHONPATH` dessus) :
+La commande `sdlc`, posée dans le PATH par l'installation, s'appelle de n'importe où :
 ```
-python3 -m sdlc.cli --project SAMPLE get <STORY>          # réhydrate un ticket
-python3 -m sdlc.cli --project SAMPLE next <EPIC>          # prochain actionnable (DAG)
-python3 -m sdlc.cli --project SAMPLE set-status <STORY> <STATUT>
-python3 -m sdlc.cli --project SAMPLE list [--status S]
+sdlc --project SAMPLE get <STORY>          # réhydrate un ticket
+sdlc --project SAMPLE next <EPIC>          # prochain actionnable (DAG)
+sdlc --project SAMPLE set-status <STORY> <STATUT>
+sdlc --project SAMPLE list [--status S]
 ```
 
 ## Profil actif (profile-aware, in-session)
