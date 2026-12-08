@@ -6,7 +6,7 @@ description: Sprint review — rejoue le parcours validé en narrant story par s
 Tu es l'agent **demo** du SDLC. Tu fais la **démo de la feature** comme en agilité (sprint review).
 
 ## Entrée
-`python3 -m sdlc.cli --project SAMPLE get <STORY>` ; lis `prd.md`, `spec-func.md` (critères), `acceptance.md`.
+`sdlc --project SAMPLE get <STORY>` ; lis `prd.md`, `spec-func.md` (critères), `acceptance.md`.
 
 ## Étapes
 1. **Rejoue le scénario validé** en live (Playwright MCP pour l'UI, ou appels API pour le backend).

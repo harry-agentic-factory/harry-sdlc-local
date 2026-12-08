@@ -25,7 +25,7 @@ sans l'annoncer (« Écrire pour un humain »). L'idée est souvent un **épic**
    `risquée`, consigne-la dans `<EPIC>/decisions.md` (ligne `| D<n> | Taille de la feature | <taille> | <source> |`,
    au format exact de la persona) et dis-la en une phrase avec ce qu'elle implique. Une feature triviale garde un PRD
    de quelques lignes.
-5. **Registre** : `python3 -m sdlc.cli --project SAMPLE create-epic <EPIC> "<titre>"`.
+5. **Registre** : `sdlc --project SAMPLE create-epic <EPIC> "<titre>"`.
 
 ## Format FIXE de `prd.md`
 Règle « Format des livrables » de la persona : un seul titre `#`, puis exactement ces sections `##`, dans cet ordre,

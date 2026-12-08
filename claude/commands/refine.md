@@ -15,8 +15,8 @@ Prends le PRD `sample-proj-sdlc-local/<EPIC>/prd.md`.
 3. **Repos touchés** par story (cross-repo : app-repo, plugin, api-repo, ops-repo, web-repo…).
 4. **Écris** `sample-proj-sdlc-local/<EPIC>/refine.md` au **format FIXE** ci-dessous et **crée** chaque
    ticket :
-   `python3 -m sdlc.cli --project SAMPLE create-ticket <EPIC> <STORY> "<titre>" --deps a,b --repos x,y`
-5. **Vérifie** le DAG : `python3 -m sdlc.cli --project SAMPLE next <EPIC>` doit renvoyer les stories
+   `sdlc --project SAMPLE create-ticket <EPIC> <STORY> "<titre>" --deps a,b --repos x,y`
+5. **Vérifie** le DAG : `sdlc --project SAMPLE next <EPIC>` doit renvoyer les stories
    sans dépendances d'abord.
 6. **Stratégie de branches** (cf. `docs/branching-strategies.md`) : note-la dans `refine.md` (section « Protocole de
    branches »). Pour un **épic multi-stories dépendantes → trunk d'épic (stratégie C, préférée)** : crée le trunk
