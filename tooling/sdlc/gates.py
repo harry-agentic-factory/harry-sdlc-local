@@ -11,6 +11,10 @@ Documents (paths relative to the data repository):
   front matter carries `gate`, `target`, `review`, `review_version`, `status: draft|signed`, `outcome`, `signed_by`,
   `signed_at` (+ `role` for the feature gate) and whose `## Décisions` table references the findings by id.
 
+Proportion: the size of a feature (`triviale | standard | risquée`) is a row of `<EPIC>/decisions.md` whose
+`Décision` cell is exactly `Taille de la feature`. A trivial feature skips the two story gates and its feature gate
+rests on ONE verdict, role `createur`, signed by the person who created the feature (see `feature_size`).
+
 Every check runs before the first write: a refused gate leaves the workspace untouched.
 """
 from __future__ import annotations
@@ -61,7 +65,9 @@ OUTCOMES = ("validated", "validated_with_reserves", "returned", "bypassed")
 ADVANCING = frozenset({"validated", "validated_with_reserves", "bypassed"})
 # The worse of two advancing outcomes wins when the two feature verdicts are combined.
 _OUTCOME_RANK = {"validated": 0, "validated_with_reserves": 1, "bypassed": 2, "returned": 3}
-FINAL_DECISIONS = frozenset({"applied", "other", "reserve", "rejected", "bypassed"})
+# `ignored`: the finding is real but not worth it for this need (« Ignorer — disproportionné ») -- final, no
+# debt, no reason required: the decision IS the reason.
+FINAL_DECISIONS = frozenset({"applied", "other", "reserve", "rejected", "bypassed", "ignored"})
 DEBT_DECISIONS = frozenset({"reserve", "bypassed"})
 NEEDS_REASON = frozenset({"rejected", "bypassed"})
 _DECISION_ALIASES = {
@@ -71,6 +77,8 @@ _DECISION_ALIASES = {
     "rejeter": "rejected", "rejeté": "rejected", "rejete": "rejected", "reject": "rejected",
     "passer outre": "bypassed", "bypass": "bypassed",
     "discuter": "discuss", "discussion": "discuss",
+    "ignorer": "ignored", "ignoré": "ignored", "ignore": "ignored", "disproportionné": "ignored",
+    "disproportionne": "ignored", "ignorer — disproportionné": "ignored", "ignorer - disproportionné": "ignored",
 }
 _SEVERITY_BY_LETTER = {"B": "high", "M": "medium", "m": "low", "S": "low", "H": "medium"}
 ENGINE_AGENTS = frozenset({"harry-archi", "reviewer", "deployer", "recetteur", "fixer", "demo", "e2e-author",
@@ -189,12 +197,73 @@ def review_roles(text: str) -> dict[str, tuple[str, ...]]:
 
 
 def findings_for_role(text: str, role: str | None) -> dict[str, str]:
-    """The review findings a verdict of `role` must decide (all of them without a role)."""
+    """The review findings a verdict of `role` must decide (all of them without a role, or for the creator of a
+    trivial feature, who alone decides everything)."""
     findings = review_findings(text)
-    if not role:
+    if not role or role == CREATOR_ROLE:
         return findings
     roles = review_roles(text)
     return {f: s for f, s in findings.items() if role in roles.get(f, GATE_ROLES)}
+
+
+# --- feature size (proportion) ----------------------------------------------------------------------------------
+# « Simple things for simple tasks »: the size is proposed at framing and recorded as ONE row of the epic's
+# decision log, `| D<n> | Taille de la feature | triviale | <source> |`. The size only ever moves UP on its own;
+# a missing or unreadable row means `standard`, i.e. today's path -- never a silent shortcut.
+
+DECISIONS_FILE = "decisions.md"
+SIZE_DECISION = "taille de la feature"
+SIZES = ("triviale", "standard", "risquée")
+TRIVIAL = "triviale"
+DEFAULT_SIZE = "standard"
+_SIZE_ALIASES = {
+    "triviale": "triviale", "trivial": "triviale", "trivial(e)": "triviale",
+    "standard": "standard",
+    "risquée": "risquée", "risquee": "risquée", "risqué": "risquée", "risque": "risquée", "risky": "risquée",
+}
+# The one verdict of a trivial feature: signed by the person who created the feature, who decides every finding.
+CREATOR_ROLE = "createur"
+_SIZE_HEADERS = {"décision": "decision", "decision": "decision", "choix": "choice", "choice": "choice",
+                 "valeur": "choice"}
+
+
+def parse_feature_size(text: str) -> str:
+    """The size recorded in a decision log, `standard` when absent or unreadable. Columns are read by header name
+    (`Décision`, `Choix`) when a `| # | … |` header names them, else by position (`| # | Décision | Choix | …`).
+    The last matching row wins: a size that was raised is written below the first one, or replaces it."""
+    decision_col, choice_col = 1, 2
+    size = DEFAULT_SIZE
+    for line in text.splitlines():
+        stripped = line.strip()
+        if not stripped.startswith("|"):
+            continue
+        cells = _row_cells(stripped)
+        if _HEADER_ROW.match(stripped):
+            names = [_SIZE_HEADERS.get(_header_name(c), "") for c in cells]
+            if "decision" in names and "choice" in names:
+                decision_col, choice_col = names.index("decision"), names.index("choice")
+            continue
+        if max(decision_col, choice_col) >= len(cells):
+            continue
+        if _clean(cells[decision_col]).lower() != SIZE_DECISION:
+            continue
+        size = _SIZE_ALIASES.get(_clean(cells[choice_col]).lower(), DEFAULT_SIZE)
+    return size
+
+
+def feature_size(root: str | Path, epic: str) -> str:
+    """The size of `epic`, read from `<root>/<epic>/decisions.md`."""
+    path = Path(root) / epic / DECISIONS_FILE
+    if not path.is_file():
+        return DEFAULT_SIZE
+    return parse_feature_size(path.read_text(encoding="utf-8"))
+
+
+def gate_roles(g: "Gate", root: str | Path, target: str) -> tuple[str, ...]:
+    """The roles whose verdicts carry the gate: the feature gate of a trivial feature rests on the creator alone."""
+    if g.name == "feature" and g.roles and feature_size(root, target) == TRIVIAL:
+        return (CREATOR_ROLE,)
+    return g.roles
 
 
 def _decisions_section(text: str) -> str:
@@ -326,9 +395,11 @@ def check_verdict(root: str | Path, path: str, gate: str, target: str, review: s
     if signature and not fm.get("signed_at", "").strip():
         raise GateRefused(f"{rel}: signed_at missing", "not_signed")
     role = fm.get("role") or None
-    if g.roles and role not in g.roles:
-        raise GateRefused(f"{rel}: role '{role or ''}' invalid for the {gate} gate, expected one of "
-                          f"{', '.join(g.roles)}", "bad_role")
+    roles = gate_roles(g, root, target)
+    if roles and role not in roles:
+        size = f" (feature {feature_size(root, target)})" if g.name == "feature" else ""
+        raise GateRefused(f"{rel}: role '{role or ''}' invalid for the {gate} gate{size}, expected one of "
+                          f"{', '.join(roles)}", "bad_role")
     declared = fm.get("review", "").strip()
     if review and declared and _rel(root, review)[0] != _rel(root, declared)[0]:
         raise GateRefused(f"{rel}: review mismatch — --review {review} but the verdict references {declared}",
@@ -361,7 +432,7 @@ def check_verdict(root: str | Path, path: str, gate: str, target: str, review: s
             "review_without_findings")
     # feature gate: a role verdict decides only the findings assigned to its role (D27); a decision it records on
     # another role's finding is informative only (neither required, nor checked, nor turned into debt)
-    findings = findings_for_role(rtext, role) if g.roles else all_findings
+    findings = findings_for_role(rtext, role) if roles else all_findings
     decisions = {i: d for i, d in verdict_decisions(text).items()
                  if i.startswith("H") or i in findings or i not in all_findings}
     who = f" (role {role})" if role else ""
@@ -402,14 +473,17 @@ def _targets(sdlc, g: Gate, target: str) -> list:
         members = [t for t in tickets if t.epic == target and not t.supersededBy]
         if not members:
             raise GateRefused(f"{g.command}: unknown epic '{target}'", "not_an_epic")
-        floor = _index(g.source)
+        # A trivial feature skips the two story gates: its stories come to the feature gate from `spec_tech`.
+        sources = ((Status.SPEC_TECH.value, g.source)
+                   if feature_size(sdlc.ws.root, target) == TRIVIAL else (g.source,))
+        floor = _index(sources[0])
         lagging = [f"{t.id} ({t.status})" for t in members if _index(t.status) < floor]
         if lagging:
-            raise GateRefused(f"{g.command}: every story of {target} must be {g.source} first — "
+            raise GateRefused(f"{g.command}: every story of {target} must be {' or '.join(sources)} first — "
                               f"not yet: {', '.join(lagging)}", "bad_state")
-        found = [t for t in members if t.status == g.source]
+        found = [t for t in members if t.status in sources]
         if not found:
-            raise GateRefused(f"{g.command}: no story of {target} in {g.source}", "bad_state")
+            raise GateRefused(f"{g.command}: no story of {target} in {' or '.join(sources)}", "bad_state")
         return found
     if target in by_id:
         t = by_id[target]
@@ -496,8 +570,9 @@ def run_gate(sdlc, gate: str, target: str, verdicts: list[str] | None, review: s
         if v.role in by_role:
             raise GateRefused(f"{g.command}: two verdicts for the same role '{v.role}'", "duplicate_role")
         by_role[v.role] = v
+    roles = gate_roles(g, root, target)
     earlier: dict[str, Verdict] = {}
-    for role in g.roles:
+    for role in roles:
         if role in by_role:
             continue
         candidates = [canonical_verdict(g, target, role), targets[0].artifacts.get(g.verdict_kind_for(role))]
@@ -508,7 +583,7 @@ def run_gate(sdlc, gate: str, target: str, verdicts: list[str] | None, review: s
             except GateRefused:
                 continue  # a verdict that no longer holds (e.g. back to draft) counts as missing
     present = {**by_role, **earlier}
-    waiting = [r for r in g.roles if r not in present]
+    waiting = [r for r in roles if r not in present]
     outcome = max((v.outcome for v in present.values()), key=_OUTCOME_RANK.__getitem__)
     advance = not waiting and outcome in ADVANCING
 

@@ -7,6 +7,10 @@ une erreur fonctionnelle entre deux stories ne se voit qu'en lisant tout le lot)
 > **L'agent recommande, l'humain décide.** Cette gate passe `spec_func → spec_func_validated` et la CLI la
 > **refuse** tant qu'il n'existe pas de verdict **signé par un humain**. Tu ne signes jamais, même en mode auto.
 
+> **Feature triviale** (ligne `Taille de la feature` = `triviale` dans `<EPIC>/decisions.md`) : cette gate
+> fonctionnelle est **sautée**. Ne lance pas de revue : note le saut dans le journal des décisions et propose la
+> revue de la feature (`/validate-feature <EPIC>`), la seule gate d'une feature triviale.
+
 ## Déroulé
 
 1. **État** : `sdlc get <STORY>` ou `sdlc status <EPIC>` — les stories visées doivent être en `spec_func`.

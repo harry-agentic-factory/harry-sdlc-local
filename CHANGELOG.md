@@ -7,6 +7,33 @@ release section header is exactly `## [X.Y.Z] - YYYY-MM-DD` (its body is the tex
 
 ## [Unreleased]
 
+Proportionner au besoin : des choses simples pour des besoins simples. Mesuré une fois, une page d'une quarantaine
+de lignes avait produit environ 100 Ko de specs et de revues, trois revues, deux revues ciblées et quatre
+signatures, pour un code écrit en une minute.
+
+### Added
+
+- **Taille de la feature** (`triviale | standard | risquée`), proposée au cadrage, consignée en une ligne du
+  journal des décisions `<EPIC>/decisions.md` (`| D<n> | Taille de la feature | <taille> | <source> |`, un
+  contrat lu par la CLI et par la plateforme ; absente = `standard`). Elle ne descend jamais en silence et monte
+  d'elle-même (droits, données personnelles, argent, migration, plusieurs dépôts, travail qui grossit).
+- Feature **triviale** : spec courte en une passe (au plus 3 invariants), maquette **guide** non déclarée (pas de
+  tableau de fidélité), gates fonctionnelle et technique sautées, revue de la feature en mode léger, **un seul
+  verdict** de rôle `createur` signé par la personne qui a créé la feature. `sdlc validate-feature` l'applique
+  (stories prises en `spec_tech`, transition `spec_tech → feature_validated`) et `sdlc status` le dit.
+- Décision de verdict **`ignored`** (« Ignorer — disproportionné ») : finale, sans dette ni motif ; le choix
+  recommandé par défaut pour les mineurs et les suggestions d'une feature triviale.
+
+### Changed
+
+- `harry-archi` (revue de gate) : la première question est la **proportion** ; la sur-spécification est un
+  constat, une recommandation peut retirer, « valider, aucun constat » est une issue normale, et une revue ciblée
+  n'ouvre plus de constat sur la précision ajoutée par la ronde précédente sauf défaut réel.
+- `/spec-tech` : les invariants sont proportionnés (« sois exhaustif » retiré) ; `/scope` demande d'abord le dépôt
+  quand aucun code n'est visible ; `/refine` dit qu'un run d'usine pose toujours son tronc, même pour une story.
+- La règle « La maquette est une exigence » s'applique aux features standard et risquées (et aux maquettes validées
+  comme contrat).
+
 ## [0.10.0] - 2026-11-07
 
 Le manifeste d'un run devient la fiche d'identité complète de ce qu'il a reçu : le Brain par son dépôt, sa branche
@@ -52,7 +79,6 @@ de place, et `MANIFEST_SCHEMA_VERSION` passe à 2. En 0.x, le mineur est le cran
 Un workspace **v1** reste lisible, contrôlable et publiable : un run ouvert au moment de la montée de version
 n'est pas cassé. `run clone` sur un manifeste v1 le laisse en v1 plutôt que de prétendre à une v2 dont il n'a pas
 le `brain.repo`.
-
 
 ## [0.9.0] - 2026-11-02
 

@@ -11,13 +11,21 @@ sans l'annoncer (« Écrire pour un humain »). L'idée est souvent un **épic**
 1. **Contexte** : lis le **Brain du projet** s'il existe (repo de doc, pointé par la config du projet) et le
    code des repos concernés ; n'invente rien.
 2. **Questions** : clarifie le besoin, le périmètre, les repos touchés, le critère de succès.
-   Itère avec l'humain jusqu'à un scope net.
+   Itère avec l'humain jusqu'à un scope net — **à la mesure du besoin** : un besoin simple n'appelle que les
+   questions qui changent ce qu'on construit.
+   **Le dépôt où construire** est la première question si le projet n'expose aucun code : sans lui, ni la spec
+   technique ni le run ne peuvent partir. Propose un choix par défaut (le plus simple) plutôt que de laisser la
+   question ouverte jusqu'à la spec technique.
 3. **PRD** : produis `sample-proj-sdlc-local/<EPIC>/prd.md` au **format FIXE** ci-dessous. Alloue l'ID épic
    (`<PREFIX>-<n>`).
    - **Stratégie de branching** (cf. `docs/branching-strategies.md`) : pour un **épic multi-stories**, **privilégier
      le trunk d'épic** (stratégie C — `epic/<EPIC>` off main, stories mergées au trunk, promote `main` unique en fin
      sur validation humaine). Le noter pour `/refine`.
-4. **Registre** : `python3 -m sdlc.cli --project SAMPLE create-epic <EPIC> "<titre>"`.
+4. **Taille de la feature** (règle « Proportionner au besoin » de la persona) : propose `triviale`, `standard` ou
+   `risquée`, consigne-la dans `<EPIC>/decisions.md` (ligne `| D<n> | Taille de la feature | <taille> | <source> |`,
+   au format exact de la persona) et dis-la en une phrase avec ce qu'elle implique. Une feature triviale garde un PRD
+   de quelques lignes.
+5. **Registre** : `python3 -m sdlc.cli --project SAMPLE create-epic <EPIC> "<titre>"`.
 
 ## Format FIXE de `prd.md`
 Règle « Format des livrables » de la persona : un seul titre `#`, puis exactement ces sections `##`, dans cet ordre,
@@ -54,6 +62,6 @@ renommées vers ces noms et leur contenu y est rangé, sans rien perdre.
 > **Avant d'écrire un document vivant** du dépôt data : règle « Écrire un document vivant » de la persona (`~/.claude/sdlc/harry.md`).
 
 ## Sortie
-Dis à l'humain (règle « Écrire pour un humain » de la persona) : le PRD est écrit, son résumé en 3 lignes, et la proposition de passer au découpage en
-stories.
+Dis à l'humain (règle « Écrire pour un humain » de la persona) : le PRD est écrit, son résumé en 3 lignes, la taille
+retenue pour la feature et ce qu'elle implique, et la proposition de passer au découpage en stories.
 Ne code rien. Ne crée pas encore les stories (c'est `/refine`).

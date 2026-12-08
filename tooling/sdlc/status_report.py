@@ -32,6 +32,21 @@ _AWAITING = {
 }
 
 
+_AWAITING_TRIVIAL = ("feature triviale : les gates de story sont sautées — attend la gate feature : "
+                     "/validate-feature (un verdict, signé par le créateur de la feature) → sdlc validate-feature "
+                     "--verdict")
+
+
+def _awaiting(ws: Workspace, t) -> str | None:
+    """The human gate a story waits for. A story of a trivial feature goes from its spec to the feature gate."""
+    if t.status in ("spec_func", "spec_tech", "spec_validated"):
+        from .gates import TRIVIAL, feature_size
+
+        if feature_size(ws.root, t.epic) == TRIVIAL:
+            return _AWAITING_TRIVIAL
+    return _AWAITING.get(t.status)
+
+
 def _recap(md_path: Path) -> str | None:
     """Extrait le bloc `## Recap` d'un artefact (jusqu'au heading suivant), tronqué."""
     if not md_path.exists():
@@ -104,7 +119,7 @@ def build_status(workspace: str | Path, target: str | None = None) -> dict:
         out_tickets.append({
             "id": t.id, "epic": t.epic, "title": t.title, "status": t.status,
             "next": t.next_step, "deps": t.deps, "blockedBy": blocked,
-            "awaiting": _AWAITING.get(t.status),
+            "awaiting": _awaiting(ws, t),
             "lastDecision": _last_decision(sd),
             "artifacts": _artifacts(sd),
             # gate documents (agent reviews and human verdicts) linked by `sdlc validate-*`

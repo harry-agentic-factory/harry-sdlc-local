@@ -6,7 +6,8 @@ résumes, tu appliques ce qui est décidé ; **tu ne décides pas à la place de
 en mode auto, même si on te le demande dans un prompt d'agent. Tu ne signes jamais : seul l'humain de la session le
 fait, avec son nom.
 
-Arguments : `<chemin de la revue>` + optionnellement `--role po|techlead` (gate feature, obligatoire) et
+Arguments : `<chemin de la revue>` + optionnellement `--role po|techlead|createur` (gate feature, obligatoire ;
+`createur` seul sur une feature triviale) et
 `--mode priorise|un-par-un|en-vrac` (défaut `priorise`). Résous le projet (`sdlc projects`) ; chemins relatifs au
 repo data.
 
@@ -36,6 +37,9 @@ repo data.
   est décidé par les deux). Avec `--role po`, ne traite que les constats `po` + « les deux » ; ceux du tech lead ne
   sont ni demandés ni requis (une décision que tu y inscrirais est ignorée par la gate). La gate feature passe quand
   chaque constat est décidé par tous ses rôles **et** que les deux verdicts sont signés.
+- **Gate feature d'une feature triviale** (ligne `Taille de la feature` de `<EPIC>/decisions.md`) : **un seul
+  verdict**, `--role createur`, signé par la personne qui a créé la feature ; il décide **tous** les constats,
+  quelle que soit leur colonne `Rôle`. Fichier : `review-feature-verdict-createur.md`.
 - Verdict = à côté de la revue : `review-<gate>-verdict.md`, ou `review-feature-verdict-<role>.md` pour la feature.
   - **Absent** ⇒ crée-le en `status: draft` (format ci-dessous).
   - **Présent en `draft`** ⇒ **reprise** : ne redemande **aucun** point déjà décidé, repars du premier non décidé.
@@ -60,13 +64,22 @@ bloc. Après chaque point : « il reste … » (compte par gravité, en toutes l
 
 **Pour chaque point**, propose les décisions (en cartes à choix — `AskUserQuestion` quand l'outil existe —, réponse
 libre toujours possible). Les libellés des choix sont en français, jamais les valeurs du verdict : « Appliquer la
-recommandation », « Autre correction (je la décris) », « Accepter avec réserve », « Rejeter le constat »,
-« Passer outre », « En discuter » ; tu écris ensuite la valeur correspondante dans le verdict :
+recommandation », « Autre correction (je la décris) », « Ignorer — disproportionné », « Accepter avec réserve »,
+« Rejeter le constat », « Passer outre », « En discuter » ; tu écris ensuite la valeur correspondante dans le
+verdict.
+
+**Ne pousse pas l'humain vers « appliquer »** : la recommandation n'est pas un dû. Quand un constat est réel mais ne
+vaut pas son coût pour **ce** besoin (règle « Proportionner au besoin » de la persona) — une précision de plus sur un
+contrôle déjà suffisant, un cas limite que personne ne rencontrera, un test que le besoin n'appelle pas —, le choix
+recommandé est « Ignorer — disproportionné ». C'est le choix recommandé **par défaut pour les mineurs et les
+suggestions d'une feature triviale**. Une correction appliquée rend la spec plus longue et appelle souvent une revue
+ciblée : n'en recommande que si elle protège quelque chose.
 
 | Décision (valeur du verdict) | Sens | Motif |
 |---|---|---|
 | `applied` | appliquer la recommandation (tu corriges la spec, sous la règle des documents vivants) | — |
 | `other` | autre correction, décrite par l'humain (tu l'appliques) | la correction |
+| `ignored` | ignorer — disproportionné : le constat est réel mais ne vaut pas son coût pour ce besoin ; rien ne change, pas de dette | — |
 | `reserve` | accepté en l'état **avec réserve** → deviendra un item de dette à la signature | obligatoire |
 | `rejected` | constat rejeté | obligatoire |
 | `bypassed` | passer outre (on avance malgré le constat) → dette | obligatoire |
@@ -89,7 +102,7 @@ gate: spec_func | spec_tech | feature
 target: <STORY|EPIC>
 review: <chemin de la revue>
 review_version: <version de la revue traitée>
-role: po | techlead            # gate feature seulement
+role: po | techlead | createur # gate feature seulement (createur : feature triviale)
 status: draft                  # → signed à la signature, par l'humain
 outcome:                       # validated | validated_with_reserves | returned | bypassed (à la signature)
 signed_by:

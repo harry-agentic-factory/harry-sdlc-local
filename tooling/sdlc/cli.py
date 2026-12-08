@@ -221,7 +221,8 @@ def run(argv: list[str] | None = None) -> dict:
         a.add_argument("target", help="ID story OU épic" if name != "validate-feature" else "ID épic (la feature)")
         a.add_argument("--verdict", action="append", metavar="<path>",
                        help="verdict signé par un humain (review-<gate>-verdict.md) ; OBLIGATOIRE. "
-                            "validate-feature : un par rôle (po, techlead), répétable")
+                            "validate-feature : un par rôle (po, techlead), répétable ; feature triviale : "
+                            "un seul, rôle createur")
         a.add_argument("--review", help="revue de l'agent (review-<gate>.md) ; défaut : celle du verdict")
         a.add_argument("--check", action="store_true",
                        help="vérifie le CONTENU du verdict sans exiger la signature et sans rien écrire : "

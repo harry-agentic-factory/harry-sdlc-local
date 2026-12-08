@@ -76,10 +76,11 @@ def test_feature_gate_sits_between_spec_validated_and_implemented():
     assert validate_transition(Status.FEATURE_VALIDATED, Status.IMPLEMENTED) == Status.IMPLEMENTED
 
 
-def test_feature_gate_is_skippable_but_not_reachable_from_spec_tech():
+def test_feature_gate_is_skippable_and_reachable_from_spec_tech_for_a_trivial_feature():
+    """A trivial feature skips the two story gates: its feature gate takes the stories from SPEC_TECH. The state
+    machine tolerates the edge; only `validate-feature` on a feature sized `triviale` takes it (test_gates)."""
     assert validate_transition(Status.SPEC_VALIDATED, Status.IMPLEMENTED) == Status.IMPLEMENTED
-    with pytest.raises(InvalidTransition):
-        validate_transition(Status.SPEC_TECH, Status.FEATURE_VALIDATED)
+    assert validate_transition(Status.SPEC_TECH, Status.FEATURE_VALIDATED) == Status.FEATURE_VALIDATED
     with pytest.raises(InvalidTransition):
         validate_transition(Status.FEATURE_VALIDATED, Status.SPEC_VALIDATED)
 

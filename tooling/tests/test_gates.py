@@ -424,6 +424,98 @@ def test_ac7_role_is_required(tmp_path, run):
     assert rc == 1 and "role" in json.loads(err)["error"]
 
 
+# --- proportion: a trivial feature (size row of decisions.md) -----------------------------------------------
+
+def _size(ws: Path, size: str, header: str = "| # | Décision | Choix | Source |") -> None:
+    (ws / "E" / "decisions.md").write_text(
+        f"# E — décisions\n\n{header}\n|---|---|---|---|\n| D1 | Nouvelle page autonome | oui | PO |\n"
+        f"| D2 | Taille de la feature | {size} | Harry, confirmé par le PO |\n")
+
+
+def make_trivial(tmp_path, run) -> Path:
+    ws = make_f(tmp_path, run, status="spec_tech", gate="feature")
+    _size(ws, "triviale")
+    return ws
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("", "standard"),
+    ("| # | Décision | Choix | Source |\n|---|---|---|---|\n| D1 | Taille de la feature | triviale | PO |", "triviale"),
+    ("| # | Décision | Choix | Source |\n|---|---|---|---|\n| D1 | **Taille de la feature** | `Risquée` | PO |",
+     "risquée"),
+    ("| # | Source | Choix | Décision |\n|---|---|---|---|\n| D1 | PO | triviale | Taille de la feature |",
+     "triviale"),
+    # the size only moves up on its own: the last row wins
+    ("| # | Décision | Choix | Source |\n|---|---|---|---|\n| D1 | Taille de la feature | triviale | Harry |\n"
+     "| D4 | Taille de la feature | standard | auth touchée |", "standard"),
+    ("| # | Décision | Choix | Source |\n|---|---|---|---|\n| D1 | Taille de la feature | minuscule | PO |",
+     "standard"),
+    ("| # | Décision | Choix | Source |\n|---|---|---|---|\n| D1 | Taille de la page | triviale | PO |", "standard"),
+])
+def test_feature_size_is_read_from_the_decision_log(text, expected):
+    assert gates.parse_feature_size(text) == expected
+
+
+def test_feature_size_defaults_to_standard_without_a_decision_log(tmp_path):
+    assert gates.feature_size(tmp_path, "E") == "standard"
+
+
+def test_trivial_feature_one_creator_verdict_from_spec_tech(tmp_path, run):
+    ws = make_trivial(tmp_path, run)
+    rc, out, err = run("validate-feature", "E", "--verdict", _feature(ws, "createur"))
+    assert rc == 0, err
+    assert out["advanced"] == ["E-1", "E-2"] and out["waiting"] == []
+    assert set(out["verdicts"]) == {"createur"}
+    assert status_of(run, "E-1", ws) == "feature_validated"
+    tags = sorted(i.text.split("]")[0] + "]" for i in PostMortemStore(ws).list(kind="debt"))
+    assert tags == ["[feature E createur M1]", "[feature E createur m1]"]
+
+
+def test_trivial_feature_refuses_the_po_and_techlead_verdicts(tmp_path, run):
+    ws = make_trivial(tmp_path, run)
+    rc, _, err = run("validate-feature", "E", "--verdict", _feature(ws, "po"))
+    assert rc == 1
+    msg = json.loads(err)["error"]
+    assert "createur" in msg and "triviale" in msg
+
+
+def test_standard_feature_refuses_a_creator_verdict_and_stories_in_spec_tech(tmp_path, run):
+    ws = make_f(tmp_path, run, status="spec_validated", gate="feature")
+    rc, _, err = run("validate-feature", "E", "--verdict", _feature(ws, "createur"))
+    assert rc == 1 and "po, techlead" in json.loads(err)["error"]
+    ws2 = make_f(tmp_path / "w2", run, status="spec_tech", gate="feature")
+    rc, _, err = run("validate-feature", "E", "--verdict", _feature(ws2, "po"), ws=ws2)
+    assert rc == 1 and "spec_validated" in json.loads(err)["error"]
+
+
+def test_raising_the_size_brings_back_the_two_roles(tmp_path, run):
+    ws = make_trivial(tmp_path, run)
+    _size(ws, "standard")
+    rc, _, err = run("validate-feature", "E", "--verdict", _feature(ws, "createur"))
+    # back on the standard path: the story gates are due again, before any role is even considered
+    assert rc == 1 and "spec_validated first" in json.loads(err)["error"]
+
+
+def test_status_names_the_trivial_path(tmp_path, run):
+    ws = make_trivial(tmp_path, run)
+    rc, out, _ = run("status", "E")
+    assert rc == 0
+    assert all("créateur" in t["awaiting"] for t in out["tickets"])
+
+
+def test_ignored_is_a_final_decision_without_debt_nor_reason(tmp_path, run):
+    ws = make_f(tmp_path, run)
+    vrel = "E/review-spec-func-verdict.md"
+    decisions = {"B1": ("applied", ""), "M1": ("Ignorer — disproportionné", ""),
+                 "m1": ("ignorer", ""), "S1": ("ignored", "")}
+    (ws / vrel).write_text(verdict_text(decisions=decisions, outcome="validated"))
+    rc, out, err = run("validate-spec-func", "E", "--verdict", vrel)
+    assert rc == 0, err
+    assert out["advanced"] == ["E-1", "E-2"] and out["debt"] == []
+    parsed = gates.verdict_decisions((ws / vrel).read_text())
+    assert {d for d, _ in parsed.values()} == {"applied", "ignored"}
+
+
 # --- AC10: status hints ----------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("status,command", [("spec_func", "validate-spec-func"),
