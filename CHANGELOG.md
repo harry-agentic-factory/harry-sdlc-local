@@ -12,6 +12,19 @@ release section header is exactly `## [X.Y.Z] - YYYY-MM-DD` (its body is the tex
 Kit Brain (`sdlc brain init|convert|score|judge|grade`, skill `tech-brain`, commandes `/brain:*`), flux bugs piloté par un tracker (commande `tracker`, livrée dans le paquet, commandes `/bugs-*`), rattrapage d'un fait déjà survenu (`set-status --force-reason`), et les correctifs de leur revue ; ce que ces fonctions écrivent suit la langue du projet.
 
 ### Added
+
+- **Le lot** : un nom et une liste de stories, déclarés au niveau de l'épic, que les gates savent viser.
+  `sdlc lot create <EPIC> <LOT-ID> --stories a,b,c` et `sdlc lot show <EPIC> <LOT-ID>` ; `--lot <LOT-ID>`
+  sur `validate-spec-func`, `validate-spec-tech` et `validate-feature`, `--check` compris.
+  Recevabilité, en une phrase : **tous les membres au statut d'entrée de la gate** (égalité stricte), et
+  **chaque dépendance d'un membre dans le lot ou déjà passée par cette gate** — le seuil est lu sur la
+  gate, jamais écrit en dur. La première signature **fige** le lot : la liste des membres ne change plus
+  et repasser la même gate est refusé (`lot_frozen`). Un lot ne porte **pas de statut** : l'avancement se
+  lit sur les stories, le lot porte une signature datée par gate franchie, avec une empreinte par membre.
+  Codes de refus : `unknown_lot`, `empty_lot`, `lot_frozen`, `dep_outside_lot`, `unknown_story`,
+  `foreign_story`, `superseded_story`, `duplicate_story`, `lot_needs_epic`. `GateRefused` porte désormais
+  un `diagnostic` optionnel : un refus nomme **tous** les fautifs en un appel, pas le premier trouvé.
+  Aucune migration : `lots.json` absent ⇒ aucun lot ⇒ comportement inchangé.
 - **Kit Brain** : construire et tenir à jour le Brain d'un projet logiciel. `sdlc brain init --out <dir> [--repos a,b]`
   écrit le squelette du gabarit v2 (21 notes, une note par dépôt, `_questions.md`, `_sources.md`, `00_inbox/`) ;
   `sdlc brain score [--code DIR]*` donne le score de qualité sans modèle (`deterministic-v1`) d'un commit et ses trous.

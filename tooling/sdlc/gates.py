@@ -34,9 +34,10 @@ from .status import PIPELINE, Status
 class GateRefused(ValueError):
     """The gate cannot be recorded; nothing was written. `code` is stable, the message is for humans."""
 
-    def __init__(self, message: str, code: str) -> None:
+    def __init__(self, message: str, code: str, diagnostic: str | None = None) -> None:
         super().__init__(message)
         self.code = code
+        self.diagnostic = diagnostic
 
 
 @dataclass(frozen=True)
@@ -548,9 +549,13 @@ def _index(status: str) -> int:
         return -1
 
 
-def _targets(sdlc, g: Gate, target: str) -> list:
+def _targets(sdlc, g: Gate, target: str, lot: str | None = None) -> list:
     tickets = sdlc.list_backlog(None)
     by_id = {t.id: t for t in tickets}
+    if lot is not None:
+        if target in by_id:
+            raise GateRefused(f"{g.command}: --lot targets an epic, '{target}' is a story", "lot_needs_epic")
+        return _lot_targets(sdlc, g, target, lot, tickets)
     if g.name == "feature":
         if target in by_id:
             raise GateRefused(f"{g.command}: the feature gate targets an epic, '{target}' is a story",
@@ -580,6 +585,75 @@ def _targets(sdlc, g: Gate, target: str) -> list:
         raise GateRefused(f"{g.command}: '{target}' is neither a story nor an epic with stories in {g.source}",
                           "bad_state")
     return found
+
+
+def _lot_targets(sdlc, g: Gate, epic: str, lot_id: str, tickets: list) -> list:
+    """A lot is eligible for a gate when every member is **at** the gate's source status, and every
+    dependency of a member is either in the lot or has **already passed that gate**.
+
+    The equality on members is strict on purpose: a member beyond the gate's destination would hit a
+    forbidden transition at write time, which is not a `GateRefused` — the run would die mid-write.
+    The threshold on dependencies is read off the gate, so adding a gate never touches this rule.
+    """
+    from .lots import LotRefused, LotStore
+
+    by_id = {t.id: t for t in tickets}
+    try:
+        lot = LotStore(sdlc.ws.root, epic).get(lot_id)
+    except LotRefused as e:  # a gate command answers with a gate refusal, whatever the store says
+        raise GateRefused(f"{g.command}: {e}", e.code, e.diagnostic) from e
+
+    if not lot.stories:
+        raise GateRefused(f"{g.command}: lot '{lot_id}' has no member", "empty_lot")
+
+    signed = lot.signed_for(g.name)
+    if signed is not None:
+        raise GateRefused(f"{g.command}: lot '{lot_id}' already passed this gate — declare the next lot",
+                          "lot_frozen", f"signed on {signed.date} by {signed.signed_by}")
+
+    unknown = [sid for sid in lot.stories if sid not in by_id]
+    if unknown:
+        raise GateRefused(f"{g.command}: lot '{lot_id}' names {len(unknown)} story/stories that are not in "
+                          f"the backlog", "unknown_story", f"declared={len(lot.stories)} "
+                          f"found={len(lot.stories) - len(unknown)} missing={', '.join(unknown)}")
+
+    members = [by_id[sid] for sid in lot.stories]
+    inside = {t.id for t in members}
+
+    off_floor = [f"{t.id} ({t.status})" for t in members if t.status != g.source]
+    outside = []
+    for t in members:
+        for dep in t.deps:
+            if dep in inside:
+                continue
+            d = by_id.get(dep)
+            if d is None or _index(d.status) < _index(g.dest):
+                outside.append(f"{t.id} -> {dep} ({d.status if d is not None else 'not in the backlog'})")
+
+    # Both defects are computed before raising, so one call tells the whole truth about the lot.
+    if off_floor or outside:
+        diagnostic = "; ".join(filter(None, [
+            f"not {g.source}: {', '.join(off_floor)}" if off_floor else "",
+            f"dependency below {g.dest}: {', '.join(outside)}" if outside else "",
+        ]))
+        if off_floor:
+            raise GateRefused(f"{g.command}: every member of '{lot_id}' must be {g.source}",
+                              "bad_state", diagnostic)
+        raise GateRefused(f"{g.command}: '{lot_id}' depends on stories outside it that have not passed "
+                          f"this gate", "dep_outside_lot", diagnostic)
+    return members
+
+
+def _gate_blobs(g: Gate, root: Path, targets: list) -> dict[str, str]:
+    """What each member looked like when the gate was signed: the blob of the documents this gate validates."""
+    from . import maquette
+
+    docs = _MAQUETTE_DOCS.get(g.name, maquette.DOCS)
+    out: dict[str, str] = {}
+    for t in targets:
+        d = root / t.epic / "stories" / t.id
+        out[t.id] = ",".join(blob_ref(d / name) for name in docs if (d / name).exists())
+    return out
 
 
 def _now(now: str | None) -> str:
@@ -616,27 +690,30 @@ def _refuse_unfaithful_specs(root: Path, g: Gate, targets: list) -> None:
 
 
 def check_gate(sdlc, gate: str, target: str, verdicts: list[str] | None, review: str | None = None,
-               signers: list[str] | None = None) -> dict:
+               signers: list[str] | None = None, lot: str | None = None) -> dict:
     """What the gate would say about a verdict's CONTENT, without requiring a signature and without
     writing anything. Answers « have I forgotten a finding? » at the moment one wants to ask it."""
     g = GATES[gate]
     root = Path(sdlc.ws.root)
     if not verdicts:
         raise GateRefused(f"{g.command}: --verdict <path> is required", "verdict_missing")
-    _targets(sdlc, g, target)
+    targets = _targets(sdlc, g, target, lot)
     out = []
     for v in verdicts:
         checked = check_verdict(root, v, gate, target, review, signers, signature=False)
         # The name, not a boolean: a draft may already carry one, and "signed: true" would then lie.
         out.append({"verdict": v, "role": checked.role, "outcome": checked.outcome,
                     "decisions": len(checked.decisions), "signed_by": checked.signed_by})
-    return {"gate": gate, "command": g.command, "target": target, "check": "ok",
-            "note": "contenu conforme ; la signature reste a poser, et c'est elle qui engage",
-            "verdicts": out}
+    res = {"gate": gate, "command": g.command, "target": target, "check": "ok",
+           "note": "contenu conforme ; la signature reste a poser, et c'est elle qui engage",
+           "verdicts": out}
+    if lot is not None:  # --check --lot: the perimeter the signature would carry, written nowhere
+        res["lot"] = {"id": lot, "members": [{"id": t.id, "status": t.status} for t in targets]}
+    return res
 
 
 def run_gate(sdlc, gate: str, target: str, verdicts: list[str] | None, review: str | None = None,
-             signers: list[str] | None = None, now: str | None = None) -> dict:
+             signers: list[str] | None = None, now: str | None = None, lot: str | None = None) -> dict:
     """Check everything, then record the gate. A `GateRefused` leaves the workspace untouched."""
     g = GATES[gate]
     root = Path(sdlc.ws.root)
@@ -645,7 +722,7 @@ def run_gate(sdlc, gate: str, target: str, verdicts: list[str] | None, review: s
                           f"human (review by harry-archi, then /process-review)", "verdict_missing")
     if not g.roles and len(verdicts) > 1:
         raise GateRefused(f"{g.command}: one verdict per spec gate", "duplicate_role")
-    targets = _targets(sdlc, g, target)
+    targets = _targets(sdlc, g, target, lot)
     _refuse_unfaithful_specs(root, g, targets)
     checked = [check_verdict(root, v, gate, target, review, signers) for v in verdicts]
 
@@ -717,8 +794,17 @@ def run_gate(sdlc, gate: str, target: str, verdicts: list[str] | None, review: s
         sdlc.ws.journal_add(t.id, entry)
         if advance:
             advanced.append(sdlc.set_status(t.id, g.dest).id)
+    # The signature is the LAST write, and only when the gate advances: a `returned` verdict must not
+    # freeze the lot. It closes the membership list, so what was signed stays nameable afterwards.
+    signature = None
+    if lot is not None and advance:
+        from .lots import LotStore
+        # Same epic as the read in `_lot_targets`: `target`, already guarded by `lot_needs_epic`.
+        LotStore(root, target).sign(lot, g.name, signers_txt,
+                                             _gate_blobs(g, root, targets), _now(now))
+        signature = {"lot": lot, "gate": g.name, "members": [t.id for t in targets]}
     return {
-        "gate": gate, "command": g.command, "target": target, "outcome": outcome,
+        "gate": gate, "command": g.command, "target": target, "outcome": outcome, "lot": signature,
         "signedBy": [v.signed_by for v in present.values()],
         "advanced": advanced,
         "validated": advanced,  # output key of the pre-0.8.0 validate-func/validate-spec, kept for scripts
