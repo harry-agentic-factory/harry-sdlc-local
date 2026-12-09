@@ -73,7 +73,13 @@ def agentws_path(manifest: dict, story: str) -> Path:
 
 
 def _link_project_skills(data_workspace: str | Path, skills_dir: Path) -> list[str]:
-    """Symlinke `<data>/skills/<name>` → `<bulle>/.claude/skills/<name>` (skills spécifiques projet)."""
+    """Pose `<data>/skills/<name>` dans `<bulle>/.claude/skills/<name>` (skills spécifiques projet).
+
+    Un lien quand la plateforme en donne, une copie sinon : créer un lien symbolique sous Windows
+    exige un privilège que le mode développeur ou l'élévation accordent, et qu'une politique
+    d'entreprise refuse souvent. La bulle est régénérable, donc la copie ne coûte que la propagation
+    à chaud d'un skill édité pendant qu'une bulle existe.
+    """
     src = Path(data_workspace) / "skills"
     linked: list[str] = []
     if not src.is_dir():
@@ -83,9 +89,14 @@ def _link_project_skills(data_workspace: str | Path, skills_dir: Path) -> list[s
         if not d.is_dir():
             continue
         dst = skills_dir / d.name
-        if dst.is_symlink() or dst.exists():
+        if dst.is_symlink() or dst.is_file():
             dst.unlink()
-        dst.symlink_to(d.resolve())
+        elif dst.is_dir():
+            shutil.rmtree(dst)
+        try:
+            dst.symlink_to(d.resolve())
+        except (OSError, NotImplementedError):
+            shutil.copytree(d, dst)
         linked.append(d.name)
     return linked
 

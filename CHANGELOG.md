@@ -41,6 +41,12 @@ signatures, pour un code écrit en une minute.
 
 ### Fixed
 
+- Le verrou de fichier du dépôt data passe par `sdlc.runws.filelock`, qui choisit `fcntl` ou `msvcrt`
+  selon ce que la plateforme fournit. `datarepo.py` importait `fcntl` au niveau module ; comme la CLI
+  construit ses sous-parsers en important `sdlc.runws`, **toute** commande `sdlc` mourait sous Windows
+  en `{"error": "No module named 'fcntl'"}`, `sdlc --version` comprise.
+- `sdlc workspace` copie un skill projet dans la bulle quand la plateforme refuse le lien symbolique,
+  au lieu de lever. La bulle est régénérable : seule la propagation à chaud d'un skill édité est perdue.
 - `bin/sdlc` et `install.sh` résolvent l'interpréteur : **`SDLC_PYTHON`** quand elle est posée, sinon
   `python3`, puis `python` s'il est en 3.x, puis `py -3`. Le nom `python3` était en dur alors qu'une
   installation python.org sous Windows ne pose que `python.exe` et le lanceur `py` : dans Git Bash, la
