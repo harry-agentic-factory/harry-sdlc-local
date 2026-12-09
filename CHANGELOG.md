@@ -23,6 +23,11 @@ signatures, pour un code écrit en une minute.
   (stories prises en `spec_tech`, transition `spec_tech → feature_validated`) et `sdlc status` le dit.
 - Décision de verdict **`ignored`** (« Ignorer — disproportionné ») : finale, sans dette ni motif ; le choix
   recommandé par défaut pour les mineurs et les suggestions d'une feature triviale.
+- `scripts/install-copy.sh` : installation **par copie**, pour une machine sans liens symboliques (Git
+  Bash sous Windows, mode développeur désactivé, où `install.sh` échoue en `WinError 5` sur le renommage
+  de `current`). Même contenu dans `$CLAUDE_HOME`, en fichiers réels, et la commande `sdlc` posée comme
+  wrapper. Rejouable via `$CLAUDE_HOME/sdlc/.copy-manifest` : une entrée disparue du moteur est retirée,
+  un fichier non installé par le script n'est jamais touché, l'état perso n'est ni lu ni écrit.
 
 ### Changed
 

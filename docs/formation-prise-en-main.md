@@ -70,11 +70,28 @@ Windows, WSL ou Git Bash. Trois points durs, mesurés par lecture de `install.sh
      ```bash
      echo 'export MSYS=winsymlinks:nativestrict' >> ~/.bashrc
      ```
-   Sans ça, l'installation **semble** réussir, mais une montée de version ne se propage plus (les copies
-   restent figées) et `install.sh` se met à écrire « skipped (not managed) ». Contrôle après installation :
+   Le mode développeur s'ouvre par **Win + R** puis `ms-settings:developers` (Windows 11 : Paramètres →
+   Système → Pour les développeurs ; Windows 10 : Mise à jour et sécurité → Pour les développeurs). Un
+   Git Bash lancé **en administrateur** donne le même privilège, à refaire à chaque fois.
+
+   Le test qui tranche, après avoir rouvert le terminal :
    ```bash
-   ls -l ~/.claude/commands/scope.md   # doit afficher "-> .../harry-sdlc/current/claude/commands/scope.md"
+   ln -s /tmp ~/test-lien && ls -ld ~/test-lien   # lrwxrwxrwx ... -> /tmp  => bon
+   rm ~/test-lien
    ```
+   S'il affiche `-rw-` au lieu de `lrwxrwxrwx`, le privilège manque encore et `install.sh` échouera sur
+   `PermissionError: [WinError 5]` au moment de basculer `current`.
+
+   **Si le mode développeur est interdit par la politique de l'entreprise**, n'insiste pas : installe par
+   copie.
+   ```bash
+   scripts/install-copy.sh
+   ```
+   Même contenu dans `~/.claude`, en fichiers réels, sans `current` ni lien. Deux contreparties à dire aux
+   stagiaires : **relancer le script après chaque `git pull`** du moteur, et pas de retour arrière de
+   version. Un seul lien subsiste ailleurs dans le moteur — `sdlc workspace` symlinke les skills
+   *spécifiques projet* dans la bulle de l'agent — et il ne s'exécute que si le dépôt data en déclare :
+   un projet neuf n'en a aucun.
 3. **La ligne de PATH va dans `.zshrc`.** Quand aucun dossier du PATH n'est inscriptible, `install.sh`
    ajoute `~/.local/bin` au PATH **de zsh**. Sous Git Bash, cette ligne ne sert à rien : il faut l'ajouter
    soi-même à `~/.bashrc` (voir le point 1).

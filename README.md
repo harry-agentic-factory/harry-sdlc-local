@@ -198,6 +198,18 @@ make test             # pytest du cœur déterministe
 - `install.sh` **exige** un argument (`vX.Y.Z` ou `--dev <chemin>`) ; un tag ≠ `v` + `VERSION` du clone, ou une
   branche, est **refusé** sans rien changer (même script que la Release : `scripts/check-tag-version.sh`).
 - Basculer / revenir = déplacer `current` (renommage atomique) : les liens de `~/.claude` ne changent pas.
+
+**Machine sans liens symboliques (Git Bash sous Windows, mode développeur désactivé)** : `install.sh` ne
+peut pas s'appliquer — `ln -s` y copie au lieu de lier, et le renommage atomique de `current` est refusé
+(`WinError 5`). Installe alors **par copie** :
+```bash
+scripts/install-copy.sh            # ou : scripts/install-copy.sh <chemin du moteur>
+```
+Même résultat côté Claude Code (agents, commands, workflows, skills, persona dans `$CLAUDE_HOME`), mais en
+fichiers réels et sans `current`. Ce que ça coûte : éditer le moteur n'atteint plus Claude tout seul
+(**relancer le script après chaque `git pull`**) et il n'y a plus de bascule de version. Rejouable : ce qui
+a été copié est noté dans `$CLAUDE_HOME/sdlc/.copy-manifest`, une entrée que le moteur ne porte plus est
+retirée, et un fichier que le script n'a pas installé n'est jamais touché.
 - Les liens de l'ancien mode (vers une copie `harry-sdlc-local`) sont **migrés** ; un fichier réel ou un lien
   tiers n'est jamais touché (avertissement) ; `projects.json` est créé seulement s'il manque ; `profile`,
   `locks/`, `agent_runs.log`, `settings.json` ne sont jamais lus ni écrits. Idempotent.
