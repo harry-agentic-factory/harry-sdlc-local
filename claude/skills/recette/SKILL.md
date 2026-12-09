@@ -20,6 +20,9 @@ python3 $D/api_get.py --pf <ns>/<kind>/<name>:<port> --path <p> --token-file <f>
 # mint le token admin (creds du compte de test via ENV, jamais hardcodés) -> fichier 600, jamais affiché :
 python3 <data>/skills/sample-recette/scripts/admin_token.py --keycloak <kc> --service-name <tenant> --out <scratch>/token
 ```
+**Windows (Git Bash)** : passe `--path` **sans `/` initial** (`--path todos`, pas `--path /todos`). Git Bash réécrit
+un argument qui commence par `/` en `C:/Program Files/Git/…` avant que le script le voie ; l'outil le refuse alors
+avec un message. `MSYS_NO_PATHCONV=1` devant la commande est l'autre issue.
 Le token **ne surface jamais** (fichier scratch `600`, lu en interne par `api_get.py`). **Scripts temp dans le
 scratch de la bulle, jamais `/tmp`.** Allowlist recetteur = `Bash(python3 …/scripts/*.py:*)`.
 > Ton rôle = **appeler ces scripts + asserter** vs les critères. Les sections ci-dessous = le *pourquoi* (fallback).
