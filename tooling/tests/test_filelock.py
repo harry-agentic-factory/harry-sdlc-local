@@ -6,6 +6,7 @@ Origin: on a Windows machine every `sdlc` command answered `{"error": "No module
 from __future__ import annotations
 
 import importlib
+import os
 import sys
 import types
 
@@ -30,8 +31,8 @@ def windows(monkeypatch):
     importlib.import_module("sdlc.runws.filelock")
 
 
-def test_posix_uses_fcntl():
-    assert filelock.BACKEND == "fcntl"
+def test_the_backend_is_the_one_the_platform_provides():
+    assert filelock.BACKEND == ("msvcrt" if os.name == "nt" else "fcntl")
 
 
 def test_lock_is_exclusive_and_released(tmp_path):
