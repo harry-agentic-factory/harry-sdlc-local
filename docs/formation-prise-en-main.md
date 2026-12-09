@@ -58,9 +58,13 @@ Windows, WSL ou Git Bash. Trois points durs, mesurés par lecture de `install.sh
    ```bash
    echo 'export SDLC_PYTHON="/c/Program Files/Python312/python.exe"' >> ~/.bashrc
    ```
-   *Version requise* : le `pyproject.toml` déclare `>=3.11`, mais ce plancher n'est lu que par `pip`/`uv`.
-   Mesuré le 8 décembre : tout le paquet compile et les commandes passent sous **Python 3.9.6** — c'est ce
-   python-là qui a fait tourner le rejeu complet. Ne bloque pas un poste sur ce motif.
+   *Version requise* : **3.11 ou plus**, et ce n'est pas négociable — le code évalue des annotations à
+   l'exécution (`isinstance(x, dict | list)`), une syntaxe qui n'existe qu'à partir de 3.10. Sous 3.9, la
+   CLI répond à `--version` et aux commandes d'état, puis casse en `TypeError` dès qu'un agent écrit un
+   document. Vérifier la version, pas seulement la présence :
+   ```bash
+   python3 -c 'import sys; print(sys.version)'   # ou python -c ... selon ce qui répond
+   ```
 2. **Les liens symboliques.** L'installation ne copie rien : elle pose des **liens** de `~/.claude/...`
    vers le moteur. Sous Git Bash, `ln -s` **copie** le fichier au lieu de lier, sauf si les deux
    conditions suivantes sont réunies :

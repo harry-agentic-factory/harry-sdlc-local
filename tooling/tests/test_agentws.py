@@ -229,6 +229,23 @@ def test_build_agent_workspace(tmp_path, monkeypatch):
     assert res["credentials"] == {"source": "host"}
 
 
+def test_project_skill_is_copied_when_the_platform_refuses_a_symlink(tmp_path, monkeypatch):
+    """Windows sans le privilège de lien : la bulle reçoit une copie, pas une erreur."""
+    repo, brain, ws = _setup(tmp_path, with_skill=True)
+    monkeypatch.setenv("SDLC_WORKSPACE", str(ws))
+    cli.main(["create-epic", "X-E", "e"]); cli.main(["create-ticket", "X-E", "X-1", "t", "--repos", "app"])
+
+    def refuse(self, target, target_is_directory=False):
+        raise OSError(1, "symbolic link privilege not held")
+
+    monkeypatch.setattr(Path, "symlink_to", refuse)
+    res = build_agent_workspace("X", "X-1", branch="feat/X-1")
+
+    skill = Path(res["workspace"]) / ".claude" / "skills" / "deploy-cfea"
+    assert not skill.is_symlink() and skill.is_dir()
+    assert res["projectSkills"] == ["deploy-cfea"]
+
+
 def test_build_is_idempotent(tmp_path, monkeypatch):
     repo, brain, ws = _setup(tmp_path, with_skill=False)
     monkeypatch.setenv("SDLC_WORKSPACE", str(ws))

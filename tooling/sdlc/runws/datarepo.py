@@ -19,7 +19,6 @@ brain of the host detached on the pinned commit, exactly as a neighbour reposito
 """
 from __future__ import annotations
 
-import fcntl
 import json
 import os
 import stat
@@ -36,7 +35,7 @@ from ..brain import (DEFAULT_EXCLUDES, BrainError, BrainNotGit, BrainRefUnresolv
 from ..config import load_config, resolved_manifest
 from ..service import Sdlc
 from ..workspace import Workspace
-from . import gitcode
+from . import filelock, gitcode
 from .layout import repro_prefix, safe_segments
 from .model import (FINAL_STATES, ROUND_HEADER_BYTES_RE, RUN_UID_RE, RunError, iso, sha256, utc_now,
                     validate_run_uid, validate_scope_id)
@@ -474,11 +473,11 @@ class DataRepoBackend:
         lock = self.ws / "runs" / ".lock"
         lock.parent.mkdir(parents=True, exist_ok=True)
         with open(lock, "a+b") as f:
-            fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+            filelock.lock(f)
             try:
                 yield
             finally:
-                fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+                filelock.unlock(f)
 
     def put(self, key: str, content: bytes, meta: dict) -> dict:
         parts = key.split("/")
