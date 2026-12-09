@@ -25,8 +25,10 @@ def resolve(env: dict | None = None, path: str | None = None) -> subprocess.Comp
     """Sources the script and calls `sdlc_python`, in a controlled environment."""
     environment = {"PATH": path if path is not None else "/usr/bin:/bin"}
     environment.update(env or {})
-    return subprocess.run([BASH, "-c", f'. "{SCRIPT}"; sdlc_python'],
-                          capture_output=True, text=True, env=environment)
+    # encoding explicite : `text=True` decode dans l'encodage de la machine, cp1252 sous Windows,
+    # et les messages du resolveur sont accentues.
+    return subprocess.run([BASH, "-c", f'. "{SCRIPT}"; sdlc_python'], capture_output=True,
+                          encoding="utf-8", errors="replace", env=environment)
 
 
 def fake_python(directory: Path, name: str, version: str) -> Path:
