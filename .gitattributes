@@ -1,0 +1,4 @@
+# Shell scripts must keep LF line endings: with CRLF (core.autocrlf=true, the Git for Windows default)
+# bash fails on the first line. bin/sdlc has no extension.
+*.sh   text eol=lf
+bin/sdlc text eol=lf
