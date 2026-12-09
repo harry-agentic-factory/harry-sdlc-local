@@ -18,6 +18,8 @@ set -euo pipefail
 export GIT_TERMINAL_PROMPT=0
 
 SELF="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=claude/scripts/python3.sh
+. "$SELF/claude/scripts/python3.sh"
 HSH="${HARRY_SDLC_HOME:-$HOME/.local/share/harry-sdlc}"
 REPO="${HARRY_SDLC_REPO:-https://github.com/harry-agentic-factory/harry-sdlc-local}"
 CLA="${CLAUDE_HOME:-$HOME/.claude}"
@@ -112,7 +114,8 @@ current_value="$(readlink "$HSH/current" 2>/dev/null || true)"
 if [ "$current_value" != "$want" ]; then
   tmp_link="$HSH/.current.$$"
   ln -sfn "$want" "$tmp_link"
-  python3 -c 'import os, sys; os.replace(sys.argv[1], sys.argv[2])' "$tmp_link" "$HSH/current"
+  PY="$(sdlc_python)" || exit 1
+  $PY -c 'import os, sys; os.replace(sys.argv[1], sys.argv[2])' "$tmp_link" "$HSH/current"
   echo "current -> $want"
 fi
 ACTIVE="$HSH/current"
