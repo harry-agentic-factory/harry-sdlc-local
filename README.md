@@ -215,7 +215,8 @@ retirée, et un fichier que le script n'a pas installé n'est jamais touché.
   `locks/`, `agent_runs.log`, `settings.json` ne sont jamais lus ni écrits. Idempotent.
 - Variables : `HARRY_SDLC_HOME` (défaut `~/.local/share/harry-sdlc`), `HARRY_SDLC_REPO` (défaut : l'URL GitHub
   publique ; ex. un dépôt nu local pour tester), `CLAUDE_HOME` (défaut `~/.claude`), `SDLC_PYTHON`
-  (l'interpréteur à utiliser ; sans elle, `python3`, puis `python` s'il est en 3.x, puis `py -3`).
+  (l'interpréteur à utiliser ; sans elle, `python3`, puis `python`, puis `py -3`, le premier qui atteint le
+  plancher de `requires-python` — un candidat plus ancien est sauté, un `SDLC_PYTHON` plus ancien est refusé).
 
 La commande **`sdlc`** est posée dans le dossier du PATH qui porte déjà un lien `sdlc` du moteur, sinon le premier
 dossier inscriptible parmi `/usr/local/bin`, `/opt/homebrew/bin`, `~/.local/bin`. Ensuite :

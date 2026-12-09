@@ -13,7 +13,13 @@ usage() { echo "usage: wheel-smoke.sh <wheel>" >&2; exit 2; }
 wheel="$(cd -P "$(dirname "$1")" && pwd)/$(basename "$1")"
 root="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 expected="$(cat "$root/VERSION")"
-py="${PYTHON:-python3}"
+# $PYTHON wins; otherwise the shared resolution, which also enforces the floor of requires-python.
+py="${PYTHON:-}"
+if [ -z "$py" ]; then
+  # shellcheck source=../claude/scripts/python3.sh
+  . "$root/claude/scripts/python3.sh"
+  py="$(sdlc_python)" || exit 1
+fi
 
 fail() { echo "wheel_smoke_failed: $*" >&2; exit 1; }
 

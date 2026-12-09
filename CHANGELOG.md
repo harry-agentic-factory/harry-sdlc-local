@@ -41,6 +41,13 @@ signatures, pour un code écrit en une minute.
 
 ### Fixed
 
+- La résolution de l'interpréteur applique le plancher de `requires-python` au lieu de se contenter
+  d'une majeure 3. Un `python3` en 3.9 passait sans un mot, puis le moteur cassait en `TypeError` au
+  premier document écrit par un agent (`isinstance(x, dict | list)` s'évalue à l'exécution, 3.10+).
+  Un candidat trop ancien est sauté au profit du suivant ; un `SDLC_PYTHON` trop ancien est refusé, en
+  nommant la version trouvée. `scripts/wheel-smoke.sh` et `scripts/ci-local.sh` passent par la même
+  résolution (`$PYTHON` reste prioritaire pour le premier). Un test échoue si le plancher du script et
+  `requires-python` divergent.
 - Le verrou de fichier du dépôt data passe par `sdlc.runws.filelock`, qui choisit `fcntl` ou `msvcrt`
   selon ce que la plateforme fournit. `datarepo.py` importait `fcntl` au niveau module ; comme la CLI
   construit ses sous-parsers en important `sdlc.runws`, **toute** commande `sdlc` mourait sous Windows
