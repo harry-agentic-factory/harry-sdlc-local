@@ -53,8 +53,9 @@ signatures, pour un code écrit en une minute.
   les chemins d'artefact qu'enregistrent les gates.
 - `bin/sdlc` pose `PYTHONUTF8=1` : sous Windows, les fichiers s'écrivaient dans la page de code (cp1252) et les
   accents d'un ticket devenaient illisibles en UTF-8.
-- Les tests n'écrivent plus dans le vrai `~/.claude` sous Windows, où `Path.home()` lit `USERPROFILE` et non `HOME`
-  (`tooling/tests/conftest.py`, pour le code qui tourne dans le processus de pytest).
+- Les tests n'écrivent plus dans le vrai `~/.claude` sous Windows, où `Path.home()` lit `USERPROFILE` et non `HOME` :
+  dans le processus de pytest (`conftest.py`) comme dans les **sous-processus**, où `bin/sdlc init-project`
+  écrivait le registre réel parce que les environnements construits par les tests ne posaient que `HOME`.
 - `.gitattributes` garde les scripts shell en LF : avec `core.autocrlf=true`, bash échoue dès la première ligne.
 - Le verrou de fichier du dépôt data passe par `sdlc.runws.filelock`, qui choisit `fcntl` ou `msvcrt`
   selon ce que la plateforme fournit. `datarepo.py` importait `fcntl` au niveau module ; comme la CLI
@@ -63,7 +64,7 @@ signatures, pour un code écrit en une minute.
 - `sdlc workspace` copie un skill projet dans la bulle quand la plateforme refuse le lien symbolique,
   au lieu de lever. La bulle est régénérable : seule la propagation à chaud d'un skill édité est perdue.
 - `bin/sdlc` et `install.sh` résolvent l'interpréteur : **`SDLC_PYTHON`** quand elle est posée, sinon
-  `python3`, puis `python` s'il est en 3.x, puis `py -3`. Le nom `python3` était en dur alors qu'une
+  `python3`, puis `python`, puis `py -3`. Le nom `python3` était en dur alors qu'une
   installation python.org sous Windows ne pose que `python.exe` et le lanceur `py` : dans Git Bash, la
   commande `sdlc` mourait sur `env: python3: No such file or directory`. Un `SDLC_PYTHON` qui ne répond
   pas est une erreur, jamais un repli silencieux ; sans aucun candidat, le refus est explicite (code 127).

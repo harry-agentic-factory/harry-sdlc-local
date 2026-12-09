@@ -18,6 +18,10 @@ def _isolated_home(tmp_path_factory, monkeypatch):
     if os.name != "nt":
         yield
         return
-    monkeypatch.setenv("HOME", str(tmp_path_factory.mktemp("home")))
+    throwaway = tmp_path_factory.mktemp("home")
+    drive, tail = os.path.splitdrive(str(throwaway))
+    for name, value in (("HOME", str(throwaway)), ("USERPROFILE", str(throwaway)),
+                        ("HOMEDRIVE", drive), ("HOMEPATH", tail or str(throwaway))):
+        monkeypatch.setenv(name, value)     # USERPROFILE et HOMEDRIVE/HOMEPATH : ce que lit un ENFANT
     monkeypatch.setattr(Path, "home", classmethod(lambda cls: cls(os.environ["HOME"])))
     yield

@@ -39,13 +39,24 @@ def bump_patch(version: str, by: int = 1) -> str:
     return f"{major}.{minor}.{patch + by}"
 
 
+def home_vars(home: Path) -> dict[str, str]:
+    """Every variable a child process reads to find the home directory.
+
+    `Path.home()` reads HOME on POSIX, but USERPROFILE (else HOMEDRIVE + HOMEPATH) on Windows. A test
+    that sets HOME alone therefore isolates itself on Linux and macOS while letting a subprocess --
+    `bin/sdlc init-project`, for one -- write into the real `~/.claude/sdlc/projects.json`.
+    """
+    drive, tail = os.path.splitdrive(str(home))
+    return {"HOME": str(home), "USERPROFILE": str(home), "HOMEDRIVE": drive, "HOMEPATH": tail or str(home)}
+
+
 def git_env(home: Path | None = None) -> dict[str, str]:
     """Environment for fixture git calls: no user or system configuration, fixed identity."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
     env.update(GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_GLOBAL=os.devnull, GIT_TERMINAL_PROMPT="0",
                GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
     if home is not None:
-        env["HOME"] = str(home)
+        env.update(home_vars(home))
     return env
 
 

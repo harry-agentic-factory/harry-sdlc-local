@@ -143,7 +143,8 @@ def _cli_env(home: Path) -> dict[str, str]:
     env = {k: v for k, v in os.environ.items() if not k.startswith(("HARRY_SDLC_", "SDLC_", "GIT_"))}
     # `bin/sdlc` refuses an interpreter below the floor: pin the one running the tests, since what is
     # under test here is the version line, not the discovery of an interpreter (test_python_resolution).
-    env.update(HOME=str(home), PYTHONPATH=str(fx.TOOLING), PYTHONDONTWRITEBYTECODE="1", COLUMNS="120",
+    env.update(fx.home_vars(home))
+    env.update(PYTHONPATH=str(fx.TOOLING), PYTHONDONTWRITEBYTECODE="1", COLUMNS="120",
                SDLC_PYTHON=sys.executable)
     return env
 
