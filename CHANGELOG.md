@@ -41,6 +41,14 @@ signatures, pour un code écrit en une minute.
 
 ### Fixed
 
+- `sdlc run finish` sous Windows rejetait **tout** run (`in_modified:…` sur chaque fichier de `in/`) : les chemins
+  relevés par le contrôle portaient des `\` alors que le manifeste porte des `/`. Ils sont normalisés en `/`, comme
+  les chemins d'artefact qu'enregistrent les gates.
+- `bin/sdlc` pose `PYTHONUTF8=1` : sous Windows, les fichiers s'écrivaient dans la page de code (cp1252) et les
+  accents d'un ticket devenaient illisibles en UTF-8.
+- Les tests n'écrivent plus dans le vrai `~/.claude` sous Windows, où `Path.home()` lit `USERPROFILE` et non `HOME`
+  (`tooling/tests/conftest.py`, pour le code qui tourne dans le processus de pytest).
+- `.gitattributes` garde les scripts shell en LF : avec `core.autocrlf=true`, bash échoue dès la première ligne.
 - Le verrou de fichier du dépôt data passe par `sdlc.runws.filelock`, qui choisit `fcntl` ou `msvcrt`
   selon ce que la plateforme fournit. `datarepo.py` importait `fcntl` au niveau module ; comme la CLI
   construit ses sous-parsers en important `sdlc.runws`, **toute** commande `sdlc` mourait sous Windows
