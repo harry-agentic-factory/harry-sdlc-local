@@ -48,3 +48,59 @@ jobs:
         run: uv build --out-dir dist
       - name: wheel smoke
         run: scripts/wheel-smoke.sh tooling/dist/harry_sdlc-*-py3-none-any.whl
+
+  # Windows is where the engine breaks in ways Linux never shows: no fcntl, no symbolic links without a
+  # privilege, `python3` that does not exist, CRLF that kills bash, cp1252 that mangles an accented ticket.
+  # Every step runs in Git Bash, the shell the developers use. The runner holds the symlink privilege that a
+  # locked-down corporate laptop does not, so this job exercises the COPY install, the one they actually run.
+  test-windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      SDLC_REQUIRE_NODE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: "20"
+      - name: git identity of the runner (same as the local test image)
+        run: |
+          git config --global user.name ci
+          git config --global user.email ci@localhost
+          git config --global init.defaultBranch main
+      - name: shell scripts are checked out with LF
+        # core.autocrlf is true on this runner: without .gitattributes, bash dies on the first line.
+        run: |
+          python - <<'EOF'
+          import pathlib, sys
+          bad = [str(p) for p in [pathlib.Path("bin/sdlc"), *pathlib.Path(".").rglob("*.sh")]
+                 if b"\r" in p.read_bytes()]
+          print("CRLF:", bad or "none")
+          sys.exit(1 if bad else 0)
+          EOF
+      - name: install the test dependency
+        run: python -m pip install pytest
+      - name: tests
+        run: python -m pytest -q -p no:cacheprovider tooling/tests
+      - name: install by copy, the path a machine without symbolic links takes
+        run: |
+          ./scripts/install-copy.sh "$PWD"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: the installed command answers
+        run: |
+          sdlc --version
+          sdlc projects
+      - name: an accented ticket is written and read back intact (UTF-8, not the code page)
+        run: |
+          data="$RUNNER_TEMP/demo-sdlc-local"
+          sdlc init-project DEMO --path "$data" --repos app
+          sdlc --project DEMO create-epic DEMO-E "Echeance"
+          sdlc --project DEMO create-ticket DEMO-E DEMO-E-1 "Échéance des tâches"
+          sdlc --project DEMO list | grep -q "Échéance des tâches"
