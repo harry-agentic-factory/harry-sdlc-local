@@ -20,14 +20,21 @@ import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import lang
+
 SECTION = "Fidélité à la maquette"
+# The section's name in every language (AISDLC-I18N-11): a spec is read whatever language it was written in.
+SECTIONS = lang.all_names(lang.MAQUETTE_SECTION)
+_DEVIATIONS = frozenset(lang.all_names(lang.MAQUETTE_DEVIATIONS))
+# `Maquette : <path>` / `Mockup: <path>`, lowercased, without the colon.
+_PATH_LABELS = tuple(n.lower() for n in lang.all_names(lang.MAQUETTE_PATH_LABEL))
 DOCS = ("spec-func.md", "spec-tech.md")
 MAQUETTE_SUFFIX = ".html"
 
 # The closed form of the `Contrôle` column: `<selector>` → `<property>` = `<value>`.
 CHECK_RE = re.compile(r"^`(?P<selector>[^`]+)`\s*(?:→|->)\s*`(?P<prop>[^`]+)`\s*=\s*`(?P<value>[^`]+)`$")
 # Properties that are not CSS: the name of the expected icons, or plain presence.
-PSEUDO_PROPS = frozenset({"icône", "icone", "présence", "presence"})
+PSEUDO_PROPS = frozenset({"icône", "icone", "icon", "présence", "presence"})
 # A shorthand's computed value carries what nobody measures (`1px dashed rgb(…)`), so string comparison could
 # never match it. Only longhand is accepted.
 SHORTHANDS = frozenset({
@@ -135,10 +142,17 @@ def _is_separator(cells: list[str]) -> bool:
     return bool(cells) and all(re.fullmatch(r":?-{3,}:?", c) for c in cells)
 
 
+def _is_path_line(line: str) -> bool:
+    """`Maquette : <path>` (French spacing) or `Mockup: <path>` — the label, then a colon."""
+    head, colon, _ = line.partition(":")
+    return bool(colon) and head.strip().lower() in _PATH_LABELS
+
+
 def read_section(text: str) -> Section | None:
-    """The `## Fidélité à la maquette` section of a spec, or None when it has none."""
+    """The `## Fidélité à la maquette` (`## Mockup fidelity`) section of a spec, or None when it has none."""
     lines = text.splitlines()
-    start = next((i for i, l in enumerate(lines) if l.strip() == f"## {SECTION}"), None)
+    headings = {f"## {name}" for name in SECTIONS}
+    start = next((i for i, l in enumerate(lines) if l.strip() in headings), None)
     if start is None:
         return None
     end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
@@ -146,12 +160,12 @@ def read_section(text: str) -> Section | None:
     rows = [(i, l.strip()) for i, l in enumerate(body)]
     for index, stripped in rows:
         if stripped.startswith("### "):
-            in_deviations = slug(stripped[4:]) == slug("Écarts déclarés")
+            in_deviations = slug(stripped[4:]) in {slug(name) for name in _DEVIATIONS}
             continue
         if in_deviations:
             deviations.append(body[index])
             continue
-        if out.path_line is None and stripped.lower().startswith("maquette :"):
+        if out.path_line is None and _is_path_line(stripped):
             out.path_line = stripped.split(":", 1)[1].strip().strip("`")
             continue
         if not stripped.startswith("|"):

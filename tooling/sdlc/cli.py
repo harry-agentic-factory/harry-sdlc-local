@@ -133,6 +133,8 @@ def run(argv: list[str] | None = None) -> dict:
     # --- backlog / stories ---
     a = sub.add_parser("create-epic", help="crée un épic")
     a.add_argument("epic", help="ID épic (ex. SAMPLE-PROV)"); a.add_argument("title", help="titre de l'épic")
+    a.add_argument("--lang", default="fr", choices=("fr", "en"),
+                   help="langue du projet : celle des gabarits de l'épic (défaut : fr)")
     a = sub.add_parser("create-ticket", help="crée une story dans un épic (avec deps + repos)")
     a.add_argument("epic", help="ID épic parent"); a.add_argument("story", help="ID story (ex. SAMPLE-PROV-1)")
     a.add_argument("title", help="titre de la story")
@@ -420,7 +422,7 @@ def run(argv: list[str] | None = None) -> dict:
     s = _sdlc(args.project)
 
     if args.cmd == "create-epic":
-        s.create_epic(args.epic, args.title); return {"epic": args.epic, "created": True}
+        s.create_epic(args.epic, args.title, args.lang); return {"epic": args.epic, "created": True}
     if args.cmd == "create-ticket":
         t = s.create_ticket(args.epic, args.story, args.title, _csv(args.deps), _csv(args.repos))
         return dataclasses.asdict(t)

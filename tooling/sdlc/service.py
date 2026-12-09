@@ -17,8 +17,8 @@ class Sdlc:
         self.board = board or NullBoard()
 
     # --- création (/scope, /refine) ---
-    def create_epic(self, epic: str, title: str) -> None:
-        self.ws.create_epic(epic, title)
+    def create_epic(self, epic: str, title: str, language: str = "fr") -> None:
+        self.ws.create_epic(epic, title, language)
         self.board.upsert_epic(epic, title)
 
     def create_ticket(self, epic: str, story: str, title: str,

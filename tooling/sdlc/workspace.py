@@ -10,30 +10,32 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from . import lang
+
 STORY_MD = ("spec-func.md", "spec-tech.md", "implement.md", "review.md",
             "deploy.md", "acceptance.md", "demo.md")
 
 # Fixed sections of the deliverables, in order (persona rule « Format des livrables » and the
 # templates of /scope, /refine, /spec-func, /spec-tech). The scaffolds below use exactly these.
-DELIVERABLE_SECTIONS: dict[str, tuple[str, ...]] = {
-    "prd.md": ("Contexte", "Besoin", "Périmètre", "Hors périmètre", "Critères de succès", "Sources"),
-    "refine.md": ("Stories", "Ordre suggéré", "Protocole de branches", "Sources"),
-    "spec-func.md": ("Comportement", "Critères d'acceptation", "Tests obligatoires au build", "Sources"),
-    "spec-tech.md": ("Invariants", "Plan par repo", "Tests", "Sources"),
-}
+# French, the default language; every language is in `lang.SECTIONS` (AISDLC-I18N-11).
+DELIVERABLE_SECTIONS: dict[str, tuple[str, ...]] = lang.SECTIONS["fr"]
 
 # Sections a deliverable carries ONLY under a condition, with the index they take among the required ones.
 # `_scaffold` must never use them: a story without a maquette would get an empty section.
-CONDITIONAL_SECTIONS: dict[str, tuple[tuple[str, int], ...]] = {
-    "spec-func.md": (("Fidélité à la maquette", 1),),
-    "spec-tech.md": (("Fidélité à la maquette", 1),),
-}
+CONDITIONAL_SECTIONS: dict[str, tuple[tuple[str, int], ...]] = lang.CONDITIONAL_SECTIONS["fr"]
 
 
-def _scaffold(title: str, name: str) -> str:
-    """One `#` title, then the fixed `##` sections of the deliverable, empty."""
-    body = "".join(f"## {s}\n\n" for s in DELIVERABLE_SECTIONS[name])
+def _scaffold(title: str, name: str, language: str = lang.DEFAULT_LANG) -> str:
+    """One `#` title, then the fixed `##` sections of the deliverable, empty, in the project's language."""
+    body = "".join(f"## {s}\n\n" for s in lang.deliverable_sections(name, language))
     return f"# {title}\n\n{body}".rstrip("\n") + "\n"
+
+
+# The board of an epic: written once, read by nobody but people.
+_INDEX_HEADER = {
+    "fr": "| Story | Statut | MR | Déploiement |\n|---|---|---|---|\n",
+    "en": "| Story | Status | MR | Deployment |\n|---|---|---|---|\n",
+}
 
 
 @dataclass
@@ -83,12 +85,14 @@ class Workspace:
         return self.story_dir(epic, story) / "status.json"
 
     # --- scaffolding ---
-    def create_epic(self, epic: str, title: str) -> Path:
+    def create_epic(self, epic: str, title: str, language: str = lang.DEFAULT_LANG) -> Path:
+        """The epic's folder and its scaffolds, written in `language` (the project's). An existing file is never
+        rewritten, so an epic keeps the language it was created in."""
         d = self.epic_dir(epic)
         (d / "stories").mkdir(parents=True, exist_ok=True)
-        _write_if_absent(d / "prd.md", _scaffold(f"{epic} — {title}", "prd.md"))
-        _write_if_absent(d / "refine.md", _scaffold(f"{epic} — refine", "refine.md"))
-        _write_if_absent(d / "_index.md", f"# {epic} — board\n\n| Story | Statut | MR | Déploiement |\n|---|---|---|---|\n")
+        _write_if_absent(d / "prd.md", _scaffold(f"{epic} — {title}", "prd.md", language))
+        _write_if_absent(d / "refine.md", _scaffold(f"{epic} — refine", "refine.md", language))
+        _write_if_absent(d / "_index.md", f"# {epic} — board\n\n{_INDEX_HEADER[lang.normalize_lang(language)]}")
         return d
 
     def create_story(self, ticket: Ticket) -> Path:
