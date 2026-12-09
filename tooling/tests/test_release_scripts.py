@@ -4,6 +4,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import sys
 import zipfile
 from pathlib import Path
 
@@ -17,6 +18,9 @@ SMOKE = fx.SCRIPTS / "wheel-smoke.sh"
 
 
 def sh(*argv: str | Path, env: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+    # $PYTHON pins the interpreter of wheel-smoke.sh: without it the script resolves one itself and
+    # refuses anything below requires-python, which a machine whose `python3` is older would hit.
+    env = dict(env if env is not None else os.environ, PYTHON=sys.executable)
     return subprocess.run(["bash", *map(str, argv)], capture_output=True, text=True, env=env)
 
 

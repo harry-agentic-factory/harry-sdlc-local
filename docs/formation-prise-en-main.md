@@ -59,9 +59,14 @@ Windows, WSL ou Git Bash. Trois points durs, mesurés par lecture de `install.sh
    echo 'export SDLC_PYTHON="/c/Program Files/Python312/python.exe"' >> ~/.bashrc
    ```
    *Version requise* : **3.11 ou plus**, et ce n'est pas négociable — le code évalue des annotations à
-   l'exécution (`isinstance(x, dict | list)`), une syntaxe qui n'existe qu'à partir de 3.10. Sous 3.9, la
-   CLI répond à `--version` et aux commandes d'état, puis casse en `TypeError` dès qu'un agent écrit un
-   document. Vérifier la version, pas seulement la présence :
+   l'exécution (`isinstance(x, dict | list)`), une syntaxe qui n'existe qu'à partir de 3.10. Le moteur
+   **refuse** un interpréteur plus ancien, en nommant ce qu'il a trouvé :
+   ```
+   sdlc: Python 3.11 ou plus est requis ; trouvé : python3 (3.9.6)
+   sdlc: installe une version plus récente, ou désigne-la avec SDLC_PYTHON=/chemin/vers/python
+   ```
+   Un candidat trop ancien est **sauté** au profit du suivant : un poste dont `python3` est en 3.9 et
+   `python` en 3.12 fonctionne sans rien faire. Vérifier la version, pas seulement la présence :
    ```bash
    python3 -c 'import sys; print(sys.version)'   # ou python -c ... selon ce qui répond
    ```

@@ -351,7 +351,7 @@ def _rel(root: Path, p: str | Path) -> tuple[str, Path]:
     path = Path(p)
     absolute = path if path.is_absolute() else root / path
     try:
-        return str(absolute.resolve().relative_to(root.resolve())), absolute
+        return absolute.resolve().relative_to(root.resolve()).as_posix(), absolute
     except ValueError:
         return str(absolute), absolute
 

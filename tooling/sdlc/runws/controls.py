@@ -76,7 +76,7 @@ def _walk(top: Path, prune: set[str]) -> list[tuple[str, bool]]:
     directories whose content is not walked."""
     out: list[tuple[str, bool]] = []
     for dirpath, dirnames, filenames in os.walk(top, followlinks=False):
-        rel_dir = os.path.relpath(dirpath, top)
+        rel_dir = Path(os.path.relpath(dirpath, top)).as_posix()   # manifest keys use "/", also on Windows
         rel_dir = "" if rel_dir == "." else rel_dir + "/"
         keep = []
         for d in dirnames:

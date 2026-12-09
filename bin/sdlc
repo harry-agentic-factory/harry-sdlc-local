@@ -16,4 +16,5 @@ ENG="$(cd "$BIN/.." && pwd)"
 . "$ENG/claude/scripts/python3.sh"
 PY="$(sdlc_python)" || exit 127
 
-exec env PYTHONPATH="$ENG/tooling${PYTHONPATH:+:$PYTHONPATH}" $PY -m sdlc.cli "$@"
+# PYTHONUTF8=1: files are read and written as UTF-8 everywhere; without it, Windows uses its code page (cp1252).
+exec env PYTHONUTF8=1 PYTHONPATH="$ENG/tooling${PYTHONPATH:+:$PYTHONPATH}" $PY -m sdlc.cli "$@"

@@ -41,6 +41,22 @@ signatures, pour un code écrit en une minute.
 
 ### Fixed
 
+- La résolution de l'interpréteur applique le plancher de `requires-python` au lieu de se contenter
+  d'une majeure 3. Un `python3` en 3.9 passait sans un mot, puis le moteur cassait en `TypeError` au
+  premier document écrit par un agent (`isinstance(x, dict | list)` s'évalue à l'exécution, 3.10+).
+  Un candidat trop ancien est sauté au profit du suivant ; un `SDLC_PYTHON` trop ancien est refusé, en
+  nommant la version trouvée. `scripts/wheel-smoke.sh` et `scripts/ci-local.sh` passent par la même
+  résolution (`$PYTHON` reste prioritaire pour le premier). Un test échoue si le plancher du script et
+  `requires-python` divergent.
+- `sdlc run finish` sous Windows rejetait **tout** run (`in_modified:…` sur chaque fichier de `in/`) : les chemins
+  relevés par le contrôle portaient des `\` alors que le manifeste porte des `/`. Ils sont normalisés en `/`, comme
+  les chemins d'artefact qu'enregistrent les gates.
+- `bin/sdlc` pose `PYTHONUTF8=1` : sous Windows, les fichiers s'écrivaient dans la page de code (cp1252) et les
+  accents d'un ticket devenaient illisibles en UTF-8.
+- Les tests n'écrivent plus dans le vrai `~/.claude` sous Windows, où `Path.home()` lit `USERPROFILE` et non `HOME` :
+  dans le processus de pytest (`conftest.py`) comme dans les **sous-processus**, où `bin/sdlc init-project`
+  écrivait le registre réel parce que les environnements construits par les tests ne posaient que `HOME`.
+- `.gitattributes` garde les scripts shell en LF : avec `core.autocrlf=true`, bash échoue dès la première ligne.
 - Le verrou de fichier du dépôt data passe par `sdlc.runws.filelock`, qui choisit `fcntl` ou `msvcrt`
   selon ce que la plateforme fournit. `datarepo.py` importait `fcntl` au niveau module ; comme la CLI
   construit ses sous-parsers en important `sdlc.runws`, **toute** commande `sdlc` mourait sous Windows
@@ -48,7 +64,7 @@ signatures, pour un code écrit en une minute.
 - `sdlc workspace` copie un skill projet dans la bulle quand la plateforme refuse le lien symbolique,
   au lieu de lever. La bulle est régénérable : seule la propagation à chaud d'un skill édité est perdue.
 - `bin/sdlc` et `install.sh` résolvent l'interpréteur : **`SDLC_PYTHON`** quand elle est posée, sinon
-  `python3`, puis `python` s'il est en 3.x, puis `py -3`. Le nom `python3` était en dur alors qu'une
+  `python3`, puis `python`, puis `py -3`. Le nom `python3` était en dur alors qu'une
   installation python.org sous Windows ne pose que `python.exe` et le lanceur `py` : dans Git Bash, la
   commande `sdlc` mourait sur `env: python3: No such file or directory`. Un `SDLC_PYTHON` qui ne répond
   pas est une erreur, jamais un repli silencieux ; sans aucun candidat, le refus est explicite (code 127).

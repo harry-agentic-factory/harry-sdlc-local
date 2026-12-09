@@ -53,7 +53,9 @@ def clean_env(home: Path) -> dict[str, str]:
     """No PYTHONPATH (G2: the test image sets it to the source tree), fixed git identity, throwaway HOME."""
     env = {k: v for k, v in fx.git_env(home).items()
            if k not in ("PYTHONPATH", "PYTHONHOME", "VIRTUAL_ENV") and not k.startswith(("SDLC_", "HARRY_SDLC_"))}
-    env.update(PYTHONDONTWRITEBYTECODE="1")
+    # `bin/sdlc` refuses an interpreter below the floor: pin the one running the tests (the discovery
+    # itself is covered by test_python_resolution).
+    env.update(PYTHONDONTWRITEBYTECODE="1", SDLC_PYTHON=sys.executable)
     return env
 
 

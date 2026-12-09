@@ -8,6 +8,11 @@
 # fresh mktemp -d), never into the source tree.
 set -euo pipefail
 
+SELF="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=../claude/scripts/python3.sh
+. "$SELF/../claude/scripts/python3.sh"
+PY="$(sdlc_python)" || exit 1
+
 usage() { echo "usage: ci-local.sh [--release <tag>] [--out <dir>]" >&2; exit 2; }
 tag=""
 out=""
@@ -45,7 +50,7 @@ if [ -n "$tag" ]; then
 fi
 
 step "ci: pytest tooling/tests"
-python3 -m pytest -q -p no:cacheprovider tooling/tests
+$PY -m pytest -q -p no:cacheprovider tooling/tests
 step "ci: uv build"
 (cd tooling && uv build --out-dir "$out/dist")
 wheel="$(ls "$out"/dist/harry_sdlc-*-py3-none-any.whl)"
