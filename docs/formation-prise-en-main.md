@@ -43,12 +43,20 @@ claude --version       # Claude Code installé et connecté
 Le moteur n'a jamais été testé sous Windows : aucun de ses scripts ni de sa documentation ne mentionne
 Windows, WSL ou Git Bash. Trois points durs, mesurés par lecture de `install.sh` et de `bin/sdlc` :
 
-1. **`python3` doit répondre dans Git Bash.** Le cœur du moteur est un programme Python (zéro dépendance
-   tierce, pas de venv, pas de `pip install`) et `bin/sdlc` l'appelle par ce nom exact. Le Python du
-   **Microsoft Store** pose `python3.exe` ; celui de python.org ne pose que `python.exe`. Donc : installer
-   Python depuis le Store, et vérifier :
+1. **Il faut un Python 3, peu importe son nom.** Le cœur du moteur est un programme Python (zéro
+   dépendance tierce, pas de venv, pas de `pip install`). `bin/sdlc` et `install.sh` cherchent, dans
+   l'ordre, `python3`, puis `python` s'il est en 3.x, puis le lanceur Windows `py -3` ; sans aucun des
+   trois, ils refusent avec un message explicite au lieu d'un `env: python3: No such file or directory`.
+   Un poste où seul `python` répond — le cas d'une installation python.org, qui ne pose pas
+   `python3.exe` — fonctionne donc sans rien ajouter. Vérification :
    ```bash
-   python3 --version
+   python --version   # ou python3 --version, selon ce qui répond
+   ```
+   Pour imposer un interpréteur précis (plusieurs versions installées, un venv, un chemin exotique),
+   pose `SDLC_PYTHON` ; elle gagne sur la détection, et un chemin qui ne répond pas est refusé au lieu
+   d'être contourné :
+   ```bash
+   echo 'export SDLC_PYTHON="/c/Program Files/Python312/python.exe"' >> ~/.bashrc
    ```
    *Version requise* : le `pyproject.toml` déclare `>=3.11`, mais ce plancher n'est lu que par `pip`/`uv`.
    Mesuré le 8 décembre : tout le paquet compile et les commandes passent sous **Python 3.9.6** — c'est ce

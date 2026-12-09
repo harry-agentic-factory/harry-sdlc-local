@@ -36,6 +36,11 @@ signatures, pour un code écrit en une minute.
 
 ### Fixed
 
+- `bin/sdlc` et `install.sh` résolvent l'interpréteur : **`SDLC_PYTHON`** quand elle est posée, sinon
+  `python3`, puis `python` s'il est en 3.x, puis `py -3`. Le nom `python3` était en dur alors qu'une
+  installation python.org sous Windows ne pose que `python.exe` et le lanceur `py` : dans Git Bash, la
+  commande `sdlc` mourait sur `env: python3: No such file or directory`. Un `SDLC_PYTHON` qui ne répond
+  pas est une erreur, jamais un repli silencieux ; sans aucun candidat, le refus est explicite (code 127).
 - Les commandes et les agents appellent la CLI par la commande `sdlc` du PATH, et non plus par
   `python3 -m sdlc.cli`, qui n'est résolvable que depuis `tooling/`. Depuis un dépôt de code, l'appel
   échouait en `No module named 'sdlc'` : la session concluait que l'outil d'état était indisponible,

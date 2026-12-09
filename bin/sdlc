@@ -12,4 +12,8 @@ done
 BIN="$(cd -P "$(dirname "$src")" && pwd)"
 ENG="$(cd "$BIN/.." && pwd)"
 
-exec env PYTHONPATH="$ENG/tooling${PYTHONPATH:+:$PYTHONPATH}" python3 -m sdlc.cli "$@"
+# shellcheck source=claude/scripts/python3.sh
+. "$ENG/claude/scripts/python3.sh"
+PY="$(sdlc_python)" || exit 127
+
+exec env PYTHONPATH="$ENG/tooling${PYTHONPATH:+:$PYTHONPATH}" $PY -m sdlc.cli "$@"
