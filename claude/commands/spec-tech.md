@@ -12,7 +12,7 @@ sans l'annoncer (« Écrire pour un humain »). Réhydrate : `sdlc --project SAM
    diff**. Ce sont eux qui deviennent la **checklist du reviewer**. **Proportionne-les** (règle « Proportionner au
    besoin » de la persona) : un invariant protège quelque chose qui peut **vraiment** casser ; quelques invariants
    précis valent mieux que beaucoup de fragiles, et un contrôle plus fin que le besoin rejette des MR conformes.
-   **Feature triviale : au plus 3**, et le plan tient en quelques lignes.
+   **Process allégé : au plus 3**, et le plan tient en quelques lignes.
 4. **Écris** `sample-proj-sdlc-local/<EPIC>/stories/<STORY>/spec-tech.md` au **format FIXE** ci-dessous.
 5. **Avance** : `set-status <STORY> spec_tech`.
 
@@ -66,7 +66,7 @@ Plan par repo (ou sous Invariants pour un écart vs la spec fonctionnelle). Une 
 réécriture, ses sections sont renommées vers ces noms et leur contenu y est rangé, sans rien perdre.
 
 La section `## Fidélité à la maquette` est **conditionnelle** : obligatoire dès que la story a une maquette
-(`sdlc fidelity <STORY>` le dit), absente sinon. Sur une feature **triviale**, la maquette est un guide et n'est
+(`sdlc fidelity <STORY>` le dit), absente sinon. En process **allégé**, la maquette est un guide et n'est
 **pas déclarée** sur la story : la section n'existe pas. C'est la colonne **`Contrôle`** qui porte le verdict de recette,
 et elle a une **forme fermée** : `` `<sélecteur>` → `<propriété>` = `<valeur>` ``, où `<propriété>` est une
 propriété CSS **longhand** (`border-left-style`, jamais `border-left` : la valeur calculée d'une raccourcie porte
@@ -80,7 +80,7 @@ Un écart à une maquette **validée par un humain** ne se tranche pas : il remo
 
 ## Sortie
 Dis à l'humain (règle « Écrire pour un humain » de la persona) : la spec technique est écrite, son plan en quelques lignes et le nombre d'invariants. **Puis
-la gate ci-dessous** — pas `/implement` directement. **Feature triviale** : pas de gate technique ; propose
+la gate ci-dessous** — pas `/implement` directement. **Process allégé** : pas de gate technique ; propose
 directement la revue de la feature (`/validate-feature <EPIC>`), qui est la seule.
 
 ## Gate SPECS TECHNIQUE — la fin de la chaîne, pas une option
@@ -91,8 +91,8 @@ directement la revue de la feature (`/validate-feature <EPIC>`), qui est la seul
 > **technique** `spec_tech → spec_validated` (`/validate-spec-tech`) — le plan d'implémentation et les
 > invariants ; **feature** `spec_validated → feature_validated` (`/validate-feature <EPIC>`) — la feature entière,
 > avant l'envoi à l'usine, signée par le PO **et** le tech lead. Les deux premières acceptent une **story OU un
-> épic** ; les trois sont sautables dans la state-machine, la version dure est portée par la CLI. Une feature
-> **triviale** saute les deux premières : seule reste la gate feature, signée par la personne qui a créé la feature.
+> épic** ; les trois sont sautables dans la state-machine, la version dure est portée par la CLI. Une feature en
+> process **allégé** saute les deux premières : seule reste la gate feature, signée par la personne qui a créé la feature.
 
 `spec_tech` n'est **pas** le feu vert du codage. On entre en `spec_validated` par une seule porte —
 **l'agent recommande, l'humain décide** :

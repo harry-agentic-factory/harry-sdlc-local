@@ -21,10 +21,13 @@ sans l'annoncer (« Écrire pour un humain »). L'idée est souvent un **épic**
    - **Stratégie de branching** (cf. `docs/branching-strategies.md`) : pour un **épic multi-stories**, **privilégier
      le trunk d'épic** (stratégie C — `epic/<EPIC>` off main, stories mergées au trunk, promote `main` unique en fin
      sur validation humaine). Le noter pour `/refine`.
-4. **Taille de la feature** (règle « Proportionner au besoin » de la persona) : propose `triviale`, `standard` ou
-   `risquée`, consigne-la dans `<EPIC>/decisions.md` (ligne `| D<n> | Taille de la feature | <taille> | <source> |`,
-   au format exact de la persona) et dis-la en une phrase avec ce qu'elle implique. Une feature triviale garde un PRD
-   de quelques lignes.
+4. **Niveau de process** (règle « Proportionner au besoin » de la persona) : propose `allégé`, `standard` ou
+   `renforcé` selon les règles de la persona (droits, données personnelles, argent, migration de données existantes
+   ⇒ `renforcé` ; plusieurs dépôts, dépendance, CI, changement de schéma sans reprise de données, plus d'une story ou
+   plus qu'un petit changement ⇒ `standard` ; sinon `allégé`),
+   consigne-le dans `<EPIC>/decisions.md` (ligne `| D<n> | Niveau de process | <niveau> | <source> |`, au format
+   exact de la persona) et dis-le en une phrase avec ce qu'il implique. En process allégé, le PRD tient en quelques
+   lignes.
 5. **Registre** : `sdlc --project SAMPLE create-epic <EPIC> "<titre>"`.
 
 ## Format FIXE de `prd.md`
@@ -62,6 +65,6 @@ renommées vers ces noms et leur contenu y est rangé, sans rien perdre.
 > **Avant d'écrire un document vivant** du dépôt data : règle « Écrire un document vivant » de la persona (`~/.claude/sdlc/harry.md`).
 
 ## Sortie
-Dis à l'humain (règle « Écrire pour un humain » de la persona) : le PRD est écrit, son résumé en 3 lignes, la taille
-retenue pour la feature et ce qu'elle implique, et la proposition de passer au découpage en stories.
+Dis à l'humain (règle « Écrire pour un humain » de la persona) : le PRD est écrit, son résumé en 3 lignes, le niveau
+de process retenu et ce qu'il implique, et la proposition de passer au découpage en stories.
 Ne code rien. Ne crée pas encore les stories (c'est `/refine`).

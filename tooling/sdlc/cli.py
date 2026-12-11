@@ -210,6 +210,18 @@ def run(argv: list[str] | None = None) -> dict:
     a.add_argument("--entry", required=True, help="le fait, en clair (jamais de secret)")
     a.add_argument("--by", default="harry", help="auteur (defaut: harry)")
 
+    a = sub.add_parser("check-level", help="contrôle le niveau de process d'une story sur son diff réel : relève "
+                                           "le niveau (decisions.md) quand le code touche plus qu'annoncé et, en "
+                                           "process allégé, renvoie la story en spec_tech (ses gates reviennent)")
+    a.add_argument("story", help="ID story")
+    a.add_argument("--repo", action="append", required=True, metavar="[<nom>=]<chemin>",
+                   help="dépôt de la story (worktree), répétable ; nom par défaut : le dossier")
+    a.add_argument("--base", required=True, help="branche de base du diff (ex. main, origin/epic/<EPIC>)")
+    a.add_argument("--head", default="HEAD", help="révision contrôlée (défaut : HEAD)")
+    a.add_argument("--remote", default=None, metavar="<remote>",
+                   help="lit --base et --head sur ce remote (récupérés d'abord) : le code publié par un run, "
+                        "jamais une branche locale restée en arrière (ex. origin)")
+
     a = sub.add_parser("reject", help="rejette une story (gate) → route vers spec_func|spec_tech|implemented + note (journal)")
     a.add_argument("story", help="ID story")
     a.add_argument("--to", required=True, help="étape de retour : spec_func | spec_tech | implemented")
@@ -221,7 +233,7 @@ def run(argv: list[str] | None = None) -> dict:
         a.add_argument("target", help="ID story OU épic" if name != "validate-feature" else "ID épic (la feature)")
         a.add_argument("--verdict", action="append", metavar="<path>",
                        help="verdict signé par un humain (review-<gate>-verdict.md) ; OBLIGATOIRE. "
-                            "validate-feature : un par rôle (po, techlead), répétable ; feature triviale : "
+                            "validate-feature : un par rôle (po, techlead), répétable ; process allégé : "
                             "un seul, rôle createur")
         a.add_argument("--review", help="revue de l'agent (review-<gate>.md) ; défaut : celle du verdict")
         a.add_argument("--check", action="store_true",
@@ -453,6 +465,11 @@ def run(argv: list[str] | None = None) -> dict:
         return dataclasses.asdict(s.link_artifact(args.story, args.kind, args.path))
     if args.cmd == "reject":
         return s.reject(args.story, args.to, args.note, actor=args.by)
+    if args.cmd == "check-level":
+        from .level_check import check_story
+        repos = [tuple(r.split("=", 1)) if "=" in r and not Path(r).exists() else (None, r) for r in args.repo]
+        return check_story(s, args.story, [(n or None, p) for n, p in repos], args.base, args.head,
+                           cfg=load_config(s.ws.root), remote=args.remote)
     if args.cmd in _GATE_CMDS:
         from .gates import check_gate, run_gate
         signers = (load_config(resolve_workspace(args.project)).get("gates") or {}).get("signers")
@@ -522,6 +539,8 @@ def main(argv: list[str] | None = None) -> int:
             err["code"] = e.code
         if getattr(e, "diagnostic", None):  # e.g. the redacted stderr of a failed git call
             err["diagnostic"] = e.diagnostic
+        if getattr(e, "process_level", None):  # a failed `check-level`: the level it could not check
+            err["process_level"] = e.process_level
         print(json.dumps(err, ensure_ascii=False), file=sys.stderr)
         return 1
 

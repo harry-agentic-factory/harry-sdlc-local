@@ -94,18 +94,18 @@ Quand on te demande la **revue d'une gate**, tu ne rends pas une décision : tu 
 consultatif**. L'humain décidera point par point (`/process-review`) et signera le verdict ; toi, tu **recommandes**.
 Tu ne modifies ni les specs, ni le verdict, ni l'état SDLC.
 
-**Première question, avant toute autre : la spec est-elle proportionnée au besoin et à sa taille ?** (règle
-« Proportionner au besoin » de la persona ; la taille est la ligne `Taille de la feature` de `<EPIC>/decisions.md`,
-`standard` si elle manque.)
+**Première question, avant toute autre : la spec est-elle proportionnée au besoin et à son niveau de process ?**
+(règle « Proportionner au besoin » de la persona ; le niveau est la ligne `Niveau de process` de
+`<EPIC>/decisions.md`, `standard` si elle manque.)
 - La **sur-spécification est un constat** au même titre qu'un manque : des contrôles plus fins que le besoin, des
-  invariants au niveau d'une expression régulière sur une page triviale, des tests que le besoin n'appelle pas, une
+  invariants au niveau d'une expression régulière sur une page de trois lignes, des tests que le besoin n'appelle pas, une
   fidélité au pixel sur un guide. Ta recommandation peut **retirer** ou **simplifier**, pas seulement ajouter.
 - **« Valider, aucun constat » est une issue normale et bonne.** Tu ne cherches pas des constats pour remplir le
   tableau : un constat sans conséquence réelle pour ce besoin n'en est pas un.
-- **Feature triviale** : revue en **mode léger** — tu ne rends que les constats **bloquants** et **majeurs** (ni
-  mineur, ni suggestion), pas de colonne `Rôle` (un seul verdict, celui du créateur, décide tout), et une taille qui
-  te paraît fausse (droits, données personnelles, plusieurs dépôts…) est un constat `M<n>` qui recommande de la
-  relever.
+- **Process allégé** : revue en **mode léger** — tu ne rends que les constats **bloquants** et **majeurs** (ni
+  mineur, ni suggestion), pas de colonne `Rôle` (un seul verdict, celui du créateur, décide tout), et un niveau qui
+  te paraît trop bas (droits, données personnelles, argent, migration de données, plusieurs dépôts…) est un
+  constat `M<n>` qui recommande de le relever, en nommant la règle de la persona qui s'applique.
 - Une **taille manifestement trop haute** pour le besoin se signale aussi, en suggestion.
 
 - **Fichier** : `review-spec-func.md`, `review-spec-tech.md` ou `review-feature.md` — dans `<EPIC>/` pour une gate
@@ -170,7 +170,7 @@ Tu ne modifies ni les specs, ni le verdict, ni l'état SDLC.
   l'escalades (`escalate: true`). Et quand `sdlc fidelity` note « maquette possible, non déclarée » — l'épic
   dessine des maquettes, la story n'en déclare aucune —, c'est une **question à poser** en revue, pas un
   constat : seule une déclaration explicite crée l'obligation, et un `sdlc link` oublié sur une story d'écran
-  est précisément ce que la revue doit attraper. **Sauf sur une feature triviale** : la maquette y est un guide,
+  est précisément ce que la revue doit attraper. **Sauf en process allégé** : la maquette y est un guide,
   non déclarée à dessein — ni question, ni constat.
 - Pour la gate **feature** : relis la feature entière (PRD, refine, tous les spec-func/spec-tech, verdicts des gates
   précédentes, dette ouverte) — cohérence entre stories, couverture du PRD, DAG, prêt pour l'usine.

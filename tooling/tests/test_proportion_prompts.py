@@ -1,5 +1,6 @@
-"""Proportion: the prompts that size a feature write the row the CLI parses, and the reviewer asks about proportion
-first. What this pins down is the CONTRACT between the prose and `gates.parse_feature_size`, so the two cannot drift.
+"""Proportion: the prompts that set the process level write the row the CLI parses, and the reviewer asks about
+proportion first. What this pins down is the CONTRACT between the prose and `gates.parse_process_level` /
+`sdlc check-level`, so the two cannot drift.
 """
 from __future__ import annotations
 
@@ -22,13 +23,37 @@ def _section(text: str, title: str) -> str:
     return m.group(0)
 
 
-def test_the_persona_example_row_parses_to_the_size_it_shows():
+def test_the_persona_example_row_parses_to_the_level_it_shows():
     body = _section(PERSONA.read_text(encoding="utf-8"), "Proportionner au besoin")
     table = "\n".join(line for line in body.splitlines() if line.startswith("|"))
-    assert gates.parse_feature_size(table) == "triviale"
-    for size in gates.SIZES:
-        assert f"`{size}`" in body, size
-    assert "`Taille de la feature`" in body and "`<EPIC>/decisions.md`" in body
+    assert gates.parse_process_level(table) == "allégé"
+    for level in gates.LEVELS:
+        assert f"`{level}`" in body, level
+    assert "`Niveau de process`" in body and "`<EPIC>/decisions.md`" in body
+
+
+def test_the_persona_states_the_thresholds_the_diff_check_applies():
+    """« Small change » in the prose = the numbers `check-level` uses: the framing guess and the check agree."""
+    from sdlc import level_check
+    body = _section(PERSONA.read_text(encoding="utf-8"), "Proportionner au besoin")
+    assert f"**{level_check.MAX_FILES} fichiers de code**" in body
+    assert f"**{level_check.MAX_LINES} lignes**" in body
+    assert "sdlc check-level" in body and "process-level-checks.jsonl" in body
+    for trigger in ("authentification ou aux droits", "données personnelles", "argent", "migration de données",
+                    "plusieurs dépôts", "dépendance", "CI ou\n   l'infrastructure"):
+        assert trigger in body, trigger
+
+
+def test_no_prompt_writes_the_former_level_names():
+    """The former names still READ (aliases), but no prompt may tell an agent to WRITE them."""
+    hits = []
+    for p in list((REPO / "claude").rglob("*.md")) + list((REPO / "claude").rglob("*.js")):
+        text = p.read_text(encoding="utf-8")
+        for word in ("Taille de la feature", "feature triviale", "Feature triviale", "`triviale`", "`risquée`",
+                     "risquées"):
+            if word in text and "n'en écris plus" not in text:
+                hits.append(f"{p.relative_to(REPO)}: {word}")
+    assert hits == []
 
 
 @pytest.mark.parametrize("command", ["scope", "full-spec", "refine"])
@@ -54,9 +79,10 @@ def test_process_review_offers_the_disproportionate_choice_with_its_verdict_valu
 
 
 @pytest.mark.parametrize("command", ["validate-spec-func", "validate-spec-tech", "validate-feature"])
-def test_gate_commands_state_the_trivial_path(command):
+def test_gate_commands_state_the_light_path(command):
     text = (COMMANDS / f"{command}.md").read_text(encoding="utf-8")
-    assert "Feature triviale" in text
+    assert "**Process allégé**" in text and "`Niveau de process` = `allégé`" in text
+    assert "sdlc check-level" in text
 
 
 def test_spec_tech_no_longer_asks_for_exhaustive_invariants():

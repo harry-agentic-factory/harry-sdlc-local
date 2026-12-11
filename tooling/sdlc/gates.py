@@ -11,9 +11,10 @@ Documents (paths relative to the data repository):
   front matter carries `gate`, `target`, `review`, `review_version`, `status: draft|signed`, `outcome`, `signed_by`,
   `signed_at` (+ `role` for the feature gate) and whose `## Décisions` table references the findings by id.
 
-Proportion: the size of a feature (`triviale | standard | risquée`) is a row of `<EPIC>/decisions.md` whose
-`Décision` cell is exactly `Taille de la feature`. A trivial feature skips the two story gates and its feature gate
-rests on ONE verdict, role `createur`, signed by the person who created the feature (see `feature_size`).
+Proportion: the process level of a feature (`allégé | standard | renforcé`) is a row of `<EPIC>/decisions.md`
+whose `Décision` cell is exactly `Niveau de process` (the former `Taille de la feature` still reads). A feature in
+`allégé` skips the two story gates and its feature gate rests on ONE verdict, role `createur`, signed by the person
+who created the feature (see `process_level`).
 
 Every check runs before the first write: a refused gate leaves the workspace untouched.
 """
@@ -198,7 +199,7 @@ def review_roles(text: str) -> dict[str, tuple[str, ...]]:
 
 def findings_for_role(text: str, role: str | None) -> dict[str, str]:
     """The review findings a verdict of `role` must decide (all of them without a role, or for the creator of a
-    trivial feature, who alone decides everything)."""
+    feature in `allégé`, who alone decides everything)."""
     findings = review_findings(text)
     if not role or role == CREATOR_ROLE:
         return findings
@@ -206,64 +207,126 @@ def findings_for_role(text: str, role: str | None) -> dict[str, str]:
     return {f: s for f, s in findings.items() if role in roles.get(f, GATE_ROLES)}
 
 
-# --- feature size (proportion) ----------------------------------------------------------------------------------
-# « Simple things for simple tasks »: the size is proposed at framing and recorded as ONE row of the epic's
-# decision log, `| D<n> | Taille de la feature | triviale | <source> |`. The size only ever moves UP on its own;
-# a missing or unreadable row means `standard`, i.e. today's path -- never a silent shortcut.
+# --- process level (proportion) --------------------------------------------------------------------------------
+# « Simple things for simple tasks »: the level is proposed at framing and recorded as ONE row of the epic's
+# decision log, `| D<n> | Niveau de process | allégé | <source> |`. It names how much process the work needs, not
+# how big or how dangerous it is. The level only ever moves UP on its own; a missing or unreadable row means
+# `standard`, i.e. today's path -- never a silent shortcut.
 
 DECISIONS_FILE = "decisions.md"
-SIZE_DECISION = "taille de la feature"
-SIZES = ("triviale", "standard", "risquée")
-TRIVIAL = "triviale"
-DEFAULT_SIZE = "standard"
-_SIZE_ALIASES = {
-    "triviale": "triviale", "trivial": "triviale", "trivial(e)": "triviale",
-    "standard": "standard",
-    "risquée": "risquée", "risquee": "risquée", "risqué": "risquée", "risque": "risquée", "risky": "risquée",
+LEVEL_DECISION = "niveau de process"
+# Accepted on read so that a decision log written before the rename keeps its meaning.
+_LEVEL_DECISIONS = frozenset({LEVEL_DECISION, "taille de la feature"})
+LIGHT = "allégé"
+STANDARD = "standard"
+REINFORCED = "renforcé"
+LEVELS = (LIGHT, STANDARD, REINFORCED)  # in increasing order of process
+DEFAULT_LEVEL = STANDARD
+_LEVEL_ALIASES = {
+    "allégé": LIGHT, "allege": LIGHT, "allégée": LIGHT, "allegee": LIGHT, "léger": LIGHT, "leger": LIGHT,
+    "light": LIGHT,
+    "standard": STANDARD,
+    "renforcé": REINFORCED, "renforce": REINFORCED, "renforcée": REINFORCED, "renforcee": REINFORCED,
+    "strict": REINFORCED,
+    # the former names (`triviale | standard | risquée`)
+    "triviale": LIGHT, "trivial": LIGHT, "trivial(e)": LIGHT,
+    "risquée": REINFORCED, "risquee": REINFORCED, "risqué": REINFORCED, "risque": REINFORCED, "risky": REINFORCED,
 }
-# The one verdict of a trivial feature: signed by the person who created the feature, who decides every finding.
+# The one verdict of a feature in `allégé`: signed by the person who created the feature, who decides every finding.
 CREATOR_ROLE = "createur"
-_SIZE_HEADERS = {"décision": "decision", "decision": "decision", "choix": "choice", "choice": "choice",
-                 "valeur": "choice"}
+_LEVEL_HEADERS = {"décision": "decision", "decision": "decision", "choix": "choice", "choice": "choice",
+                  "valeur": "choice"}
 
 
-def parse_feature_size(text: str) -> str:
-    """The size recorded in a decision log, `standard` when absent or unreadable. Columns are read by header name
+def normalize_level(raw: str) -> str | None:
+    """The canonical level for a written value (`Allégé`, `renforce`, the former `triviale`…), None if unknown."""
+    return _LEVEL_ALIASES.get(_clean(raw).lower())
+
+
+def level_rank(level: str) -> int:
+    """Position of a level in `LEVELS` (0 = allégé); an unknown value ranks as `standard`."""
+    return LEVELS.index(level) if level in LEVELS else LEVELS.index(DEFAULT_LEVEL)
+
+
+def parse_process_level(text: str) -> str:
+    """The level recorded in a decision log, `standard` when absent or unreadable. Columns are read by header name
     (`Décision`, `Choix`) when a `| # | … |` header names them, else by position (`| # | Décision | Choix | …`).
-    The last matching row wins: a size that was raised is written below the first one, or replaces it."""
+    The last matching row wins: a level that was raised is written below the first one, or replaces it."""
     decision_col, choice_col = 1, 2
-    size = DEFAULT_SIZE
+    level = DEFAULT_LEVEL
     for line in text.splitlines():
         stripped = line.strip()
         if not stripped.startswith("|"):
             continue
         cells = _row_cells(stripped)
         if _HEADER_ROW.match(stripped):
-            names = [_SIZE_HEADERS.get(_header_name(c), "") for c in cells]
+            names = [_LEVEL_HEADERS.get(_header_name(c), "") for c in cells]
             if "decision" in names and "choice" in names:
                 decision_col, choice_col = names.index("decision"), names.index("choice")
             continue
         if max(decision_col, choice_col) >= len(cells):
             continue
-        if _clean(cells[decision_col]).lower() != SIZE_DECISION:
+        if _clean(cells[decision_col]).lower() not in _LEVEL_DECISIONS:
             continue
-        size = _SIZE_ALIASES.get(_clean(cells[choice_col]).lower(), DEFAULT_SIZE)
-    return size
+        level = normalize_level(cells[choice_col]) or DEFAULT_LEVEL
+    return level
 
 
-def feature_size(root: str | Path, epic: str) -> str:
-    """The size of `epic`, read from `<root>/<epic>/decisions.md`."""
+def process_level(root: str | Path, epic: str) -> str:
+    """The process level of `epic`, read from `<root>/<epic>/decisions.md`."""
     path = Path(root) / epic / DECISIONS_FILE
     if not path.is_file():
-        return DEFAULT_SIZE
-    return parse_feature_size(path.read_text(encoding="utf-8"))
+        return DEFAULT_LEVEL
+    return parse_process_level(path.read_text(encoding="utf-8"))
+
+
+def with_process_level(text: str, epic: str, level: str, source: str) -> tuple[str, str]:
+    """`text` (a decision log, possibly empty) with `| D<n> | Niveau de process | <level> | <source> |` added, and
+    that row. Pure: the one place the row is written, for the CLI and for any caller that stores the log elsewhere."""
+    if level not in LEVELS:
+        raise ValueError(f"unknown process level '{level}', expected one of {', '.join(LEVELS)}")
+    ids = [int(m.group(1)) for m in re.finditer(r"^\|\s*D(\d+)\s*\|", text, re.M)]
+    values = {"#": f"D{max(ids, default=0) + 1}", "decision": "Niveau de process", "choice": level,
+              "source": source.replace("|", "/").replace("\n", " ").strip()}
+    row = f"| {values['#']} | {values['decision']} | {level} | {values['source']} |"
+    lines = text.splitlines()
+    headers = [i for i, line in enumerate(lines) if _HEADER_ROW.match(line.strip())]
+    if headers:  # insert right after the last row of the (last) decision table, whatever follows it
+        names = [_LEVEL_HEADERS.get(_header_name(c), _header_name(c)) for c in _row_cells(lines[headers[-1]].strip())]
+        if "decision" in names and "choice" in names:  # same column order as the table's own header
+            row = "| " + " | ".join(values.get(n, "") for n in names) + " |"
+        end = headers[-1] + 1
+        while end < len(lines) and lines[end].strip().startswith("|"):
+            end += 1
+        lines.insert(end, row)
+        return "\n".join(lines) + "\n", row
+    head = text.rstrip("\n") + "\n\n" if text.strip() else f"# {epic} — décisions\n\n"
+    return head + "| # | Décision | Choix | Source |\n|---|---|---|---|\n" + row + "\n", row
+
+
+def raise_process_level(root: str | Path, epic: str, level: str, source: str) -> str:
+    """Append `| D<n> | Niveau de process | <level> | <source> |` to the epic's decision log (created when absent)
+    and return the row. Callers raise only: the level never goes down on its own."""
+    path = Path(root) / epic / DECISIONS_FILE
+    text, row = with_process_level(path.read_text(encoding="utf-8") if path.is_file() else "", epic, level, source)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    return row
 
 
 def gate_roles(g: "Gate", root: str | Path, target: str) -> tuple[str, ...]:
-    """The roles whose verdicts carry the gate: the feature gate of a trivial feature rests on the creator alone."""
-    if g.name == "feature" and g.roles and feature_size(root, target) == TRIVIAL:
+    """The roles whose verdicts carry the gate: the feature gate of a feature in `allégé` rests on the creator."""
+    if g.name == "feature" and g.roles and process_level(root, target) == LIGHT:
         return (CREATOR_ROLE,)
     return g.roles
+
+
+# Former names (`triviale | standard | risquée`), kept so that a caller written against them keeps working.
+SIZES = LEVELS
+TRIVIAL = LIGHT
+DEFAULT_SIZE = DEFAULT_LEVEL
+parse_feature_size = parse_process_level
+feature_size = process_level
 
 
 def _decisions_section(text: str) -> str:
@@ -397,7 +460,7 @@ def check_verdict(root: str | Path, path: str, gate: str, target: str, review: s
     role = fm.get("role") or None
     roles = gate_roles(g, root, target)
     if roles and role not in roles:
-        size = f" (feature {feature_size(root, target)})" if g.name == "feature" else ""
+        size = f" (process {process_level(root, target)})" if g.name == "feature" else ""
         raise GateRefused(f"{rel}: role '{role or ''}' invalid for the {gate} gate{size}, expected one of "
                           f"{', '.join(roles)}", "bad_role")
     declared = fm.get("review", "").strip()
@@ -473,9 +536,9 @@ def _targets(sdlc, g: Gate, target: str) -> list:
         members = [t for t in tickets if t.epic == target and not t.supersededBy]
         if not members:
             raise GateRefused(f"{g.command}: unknown epic '{target}'", "not_an_epic")
-        # A trivial feature skips the two story gates: its stories come to the feature gate from `spec_tech`.
+        # A feature in `allégé` skips the two story gates: its stories come to the feature gate from `spec_tech`.
         sources = ((Status.SPEC_TECH.value, g.source)
-                   if feature_size(sdlc.ws.root, target) == TRIVIAL else (g.source,))
+                   if process_level(sdlc.ws.root, target) == LIGHT else (g.source,))
         floor = _index(sources[0])
         lagging = [f"{t.id} ({t.status})" for t in members if _index(t.status) < floor]
         if lagging:

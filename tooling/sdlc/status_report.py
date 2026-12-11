@@ -32,18 +32,26 @@ _AWAITING = {
 }
 
 
-_AWAITING_TRIVIAL = ("feature triviale : les gates de story sont sautées — attend la gate feature : "
-                     "/validate-feature (un verdict, signé par le créateur de la feature) → sdlc validate-feature "
-                     "--verdict")
+_AWAITING_LIGHT = ("process allégé : les gates de story sont sautées — attend la gate feature : "
+                   "/validate-feature (un verdict, signé par le créateur de la feature) → sdlc validate-feature "
+                   "--verdict")
+_AWAITING_LIGHT_CHECK = ("process allégé : contrôle du diff avant la revue — sdlc check-level <story> "
+                         "--repo <dépôt> --base <branche de base>")
 
 
 def _awaiting(ws: Workspace, t) -> str | None:
-    """The human gate a story waits for. A story of a trivial feature goes from its spec to the feature gate."""
-    if t.status in ("spec_func", "spec_tech", "spec_validated"):
-        from .gates import TRIVIAL, feature_size
+    """The human gate a story waits for. A story of a feature in `allégé` goes from its spec to the feature gate,
+    and its diff is checked before the review."""
+    if t.status in ("spec_func", "spec_tech", "spec_validated", "implemented"):
+        from .gates import LIGHT, process_level
 
-        if feature_size(ws.root, t.epic) == TRIVIAL:
-            return _AWAITING_TRIVIAL
+        if process_level(ws.root, t.epic) == LIGHT:
+            if t.status != "implemented":
+                return _AWAITING_LIGHT
+            from .level_check import last_check
+
+            if last_check(ws.root, t.epic, t.id) is None:
+                return _AWAITING_LIGHT_CHECK
     return _AWAITING.get(t.status)
 
 
@@ -140,4 +148,6 @@ def build_status(workspace: str | Path, target: str | None = None) -> dict:
         deps = {t.id: t.deps for t in tickets if t.epic == epic}
         st = {t.id: t.status for t in tickets if t.epic == epic}
         res["next"] = next_actionable(deps, st, done)
+        from .gates import process_level
+        res["process_level"] = process_level(ws.root, str(epic))   # `allégé | standard | renforcé` (decisions.md)
     return res

@@ -48,6 +48,11 @@
         "ok": true,
         "version": "v2"
       }
+    ],
+    "set-status:": [
+      {
+        "status": "reviewed"
+      }
     ]
   }
 }

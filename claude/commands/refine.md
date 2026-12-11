@@ -7,9 +7,11 @@ Prends le PRD `sample-proj-sdlc-local/<EPIC>/prd.md`.
 > state-machine). Stratégie de branches → `docs/branching-strategies.md` (trunk d'épic préféré si multi-stories).
 
 ## Déroulé
-1. **Découpe** l'épic en **stories** (1 task par story). Simple = 1 story. **Revois la taille** de la feature
-   (règle « Proportionner au besoin » de la persona) : plusieurs dépôts, des droits, des données personnelles ou un
-   découpage qui grossit la font monter — mets à jour sa ligne dans `<EPIC>/decisions.md` et dis-le.
+1. **Découpe** l'épic en **stories** (1 task par story). Simple = 1 story. **Revois le niveau de process** de la
+   feature (règle « Proportionner au besoin » de la persona) : des droits, des données personnelles, de l'argent ou
+   une migration de données existantes le montent en `renforcé` ; plusieurs dépôts, un changement de schéma, plus
+   d'une story ou un découpage qui grossit, au moins en `standard` — mets à jour sa ligne dans `<EPIC>/decisions.md`
+   et dis-le.
 2. **Dépendances** : établis le **DAG** (qui dépend de qui) — sans cycle. Propose l'ordre
    d'exécution et ce qui peut aller en parallèle.
 3. **Repos touchés** par story (cross-repo : app-repo, plugin, api-repo, ops-repo, web-repo…).
@@ -70,4 +72,4 @@ rangé, sans rien perdre.
 ## Sortie
 Dis à l'humain (règle « Écrire pour un humain » de la persona) : le découpage en stories (le tableau stories × dépendances × dépôts reste utile, en titres
 lisibles) et la prochaine story à spécifier. Board optionnel (Trello/Planner)
-= miroir une-voie, seulement si configuré. Enchaîne ensuite sur `/spec-func` — sur une feature **triviale**, la spec courte en une passe (spec-func et spec-tech ensemble), puis directement la revue de la feature.
+= miroir une-voie, seulement si configuré. Enchaîne ensuite sur `/spec-func` — en process **allégé**, la spec courte en une passe (spec-func et spec-tech ensemble), puis directement la revue de la feature.

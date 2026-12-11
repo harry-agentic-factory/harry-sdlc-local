@@ -5,8 +5,8 @@ Réhydrate le ticket : `sdlc --project SAMPLE get <STORY>`.
 
 ## Déroulé (gate interactive)
 1. **Affine le fonctionnel** avec l'humain (comportements, cas limites, messages, droits) — **à la mesure du
-   besoin** (règle « Proportionner au besoin » de la persona ; la taille est dans `<EPIC>/decisions.md`).
-   **Feature triviale** : quelques lignes de comportement, les cas limites qui comptent vraiment, et les critères
+   besoin** (règle « Proportionner au besoin » de la persona ; le niveau de process est dans `<EPIC>/decisions.md`).
+   **Process allégé** : quelques lignes de comportement, les cas limites qui comptent vraiment, et les critères
    d'acceptation ; écris la spec technique dans la même passe et va directement à la revue de la feature.
 2. **Critères d'acceptation** en **Given/When/Then** — machine-checkables (ce sont eux que le
    recetteur vérifiera plus tard). C'est la **clé de voûte** : écris-les précisément.
@@ -68,7 +68,7 @@ spec technique » sont des `###` sous Comportement. Une spec existante écrite a
 sections sont renommées vers ces noms et leur contenu y est rangé, sans rien perdre.
 
 La section `## Fidélité à la maquette` est **conditionnelle** : obligatoire dès que la story a une maquette
-(`sdlc fidelity <STORY>` le dit), absente sinon. Sur une feature **triviale**, la maquette est un guide et n'est
+(`sdlc fidelity <STORY>` le dit), absente sinon. En process **allégé**, la maquette est un guide et n'est
 **pas déclarée** sur la story : la section n'existe pas. C'est la colonne **`Contrôle`** qui porte le verdict de recette,
 et elle a une **forme fermée** : `` `<sélecteur>` → `<propriété>` = `<valeur>` ``, où `<propriété>` est une
 propriété CSS **longhand** (`border-left-style`, jamais `border-left` : la valeur calculée d'une raccourcie porte
@@ -97,7 +97,7 @@ Pourquoi à l'épic plutôt que par story : une erreur fonctionnelle coûte d'au
 bâti le technique par-dessus. La valider **avant** `/spec-tech`, sur tout le lot, attrape les
 incohérences **entre** stories — celles qu'une relecture story par story ne voit jamais.
 
-Sur une feature **triviale**, la gate fonctionnelle est **sautée** (`spec_func → spec_tech` reste permis) : note-le
+En process **allégé**, la gate fonctionnelle est **sautée** (`spec_func → spec_tech` reste permis) : note-le
 dans le journal des décisions et passe à la spec technique, puis à la revue de la feature.
 Ancien nom de la sous-commande : `validate-func` (alias).
 

@@ -14,7 +14,9 @@
 //
 // Dry mode (default): `prepare:*` replies a fixed fake run, `finish:*` replies {state: "published"},
 // unless the scenario gives a reply for that label.
-// --exec mode: `prepare:*` / `finish:*` run the first `sdlc ...` command of the prompt for real,
+// --exec mode: `prepare:*` / `finish:*` (and the process-level check `level:*`, the transition `set-status:*`) run
+// the first `sdlc ...` command
+// of the prompt for real,
 // with `sdlc` replaced by $SDLC_CMD (for example `python3 -m sdlc.cli`); the reply is the JSON of
 // stdout (stderr when stdout is empty). Role stubs read `--run <root>` and `CODE=<path>` from their
 // prompt, write their files, commit (fixer) and `doc add` through $SDLC_CMD.
@@ -132,6 +134,7 @@ async function agent(prompt, opts = {}) {
   const step = label.startsWith('prepare:') || label.startsWith('finish:')
   const rw = step && label.split(':').length >= 3
   if (opt.exec && rw && !r.found) return execStep(prompt)
+  if (opt.exec && (label.startsWith('level:') || label.startsWith('set-status:')) && !r.found) return execStep(prompt)
   if (r.found) return opt.exec ? activeStub(prompt, r.value) : r.value
   if (rw && label.startsWith('prepare:')) return fakeRun(label)
   if (rw) return { state: 'published' }

@@ -55,6 +55,10 @@ class Sdlc:
     def set_status(self, story: str, new: str) -> Ticket:
         t = self.ws.load(story)
         validate_transition(t.status, new)   # garde-fou state-machine
+        if t.status == "implemented" and new == "reviewed":
+            # process allégé : pas de revue avant le contrôle du diff (`sdlc check-level`)
+            from .level_check import require_check_before_review
+            require_check_before_review(self.ws.root, t.epic, story)
         t.status = new
         self.ws.save(t)
         self.board.set_status(story, new)     # miroir

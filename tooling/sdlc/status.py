@@ -37,14 +37,14 @@ def _build_allowed() -> dict[Status, set[Status]]:
     for i, s in enumerate(PIPELINE[:-1]):
         allowed[s] = {PIPELINE[i + 1]}
     allowed[Status.DONE] = set()
-    # spec-func skippable (feature triviale) : DRAFT peut aller direct en SPEC_TECH
+    # spec-func skippable (process allégé) : DRAFT peut aller direct en SPEC_TECH
     allowed[Status.DRAFT].add(Status.SPEC_TECH)
     # gate FONCTIONNELLE skippable : SPEC_FUNC -> SPEC_TECH direct. Elle vaut surtout au niveau ÉPIC
     # (valider le PRD + tous les spec-func d'un coup, AVANT d'écrire le technique par-dessus) ; sur une
     # story isolée elle est souvent du cérémonial. Comme la gate technique, la version « dure » est portée
     # par l'ORCHESTRATION (`validate-func`), la state-machine tolère le saut.
     allowed[Status.SPEC_FUNC].add(Status.SPEC_TECH)
-    # gate spec_validated SKIPPABLE (backward-compat + features triviales) : SPEC_TECH -> IMPLEMENTED direct.
+    # gate spec_validated SKIPPABLE (backward-compat + process allégé) : SPEC_TECH -> IMPLEMENTED direct.
     # La gate "dure" (review harry-archi + escalade) est portée par l'ORCHESTRATION (`validate-spec` passe par
     # SPEC_VALIDATED) ; la state-machine tolère le skip pour ne pas casser les flux existants.
     allowed[Status.SPEC_TECH].add(Status.IMPLEMENTED)
@@ -55,9 +55,12 @@ def _build_allowed() -> dict[Status, set[Status]]:
     # (`sdlc reject --to spec_tech|spec_func`), e.g. after a `returned` verdict of the feature gate.
     for s in (Status.SPEC_VALIDATED, Status.FEATURE_VALIDATED):
         allowed[s].update({Status.SPEC_TECH, Status.SPEC_FUNC})
-    # Feature TRIVIALE (taille notée dans `decisions.md`) : les deux gates de story sont sautées, la gate feature
+    # Feature en process ALLÉGÉ (niveau noté dans `decisions.md`) : les deux gates de story sont sautées, la gate feature
     # (un verdict, signé par le créateur de la feature) prend les stories directement en SPEC_TECH.
     allowed[Status.SPEC_TECH].add(Status.FEATURE_VALIDATED)
+    # Niveau de process relevé par le contrôle du diff (`sdlc check-level`) : une story d'une feature en process
+    # allégé dont le code touche plus qu'annoncé repart en conception, pour que ses gates sautées reviennent.
+    allowed[Status.IMPLEMENTED].add(Status.SPEC_TECH)
     # rejet routé : une review/recette KO peut repartir vers le dev (implemented), la conception
     # (spec_tech, ré-analyse) ou le fonctionnel (spec_func) — c'est la gate humaine qui choisit.
     for s in (Status.REVIEWED, Status.DEPLOYED, Status.RECETTE_OK):

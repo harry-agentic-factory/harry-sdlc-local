@@ -7,9 +7,10 @@ toutes les commandes sont `sdlc --project <PREFIX> …`. Cible = `<STORY>` ou `<
 > tant qu'il n'existe pas de verdict **signé par un humain**. Tu ne signes jamais, même en mode auto.
 > Un invariant faux fait rejeter une MR conforme : c'est ce que cette revue doit attraper.
 
-> **Feature triviale** (ligne `Taille de la feature` = `triviale` dans `<EPIC>/decisions.md`) : cette gate
+> **Process allégé** (ligne `Niveau de process` = `allégé` dans `<EPIC>/decisions.md`) : cette gate
 > technique est **sautée**. Ne lance pas de revue : note le saut dans le journal des décisions et propose la
-> revue de la feature (`/validate-feature <EPIC>`), la seule gate d'une feature triviale.
+> revue de la feature (`/validate-feature <EPIC>`), la seule gate d'une feature en process allégé. Si le contrôle
+> du diff (`sdlc check-level`) relève le niveau, la story revient en `spec_tech` et cette gate redevient due.
 
 ## Déroulé
 
