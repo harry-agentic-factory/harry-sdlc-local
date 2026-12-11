@@ -7,6 +7,11 @@ release section header is exactly `## [X.Y.Z] - YYYY-MM-DD` (its body is the tex
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-11
+
+Les livrables dans la langue du projet : un projet anglais reçoit des gabarits, des sections et des lignes de
+contrat en anglais, et le moteur relit les deux langues. Un projet français ne voit aucun changement.
+
 ### Added
 - **Langue des livrables** (AISDLC-I18N-11) : un livrable s'écrit dans la langue du projet, la conversation dans
   celle de la personne, celle de son dernier message (règle « Langue des livrables » de la persona).
