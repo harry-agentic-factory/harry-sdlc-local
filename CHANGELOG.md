@@ -7,6 +7,8 @@ release section header is exactly `## [X.Y.Z] - YYYY-MM-DD` (its body is the tex
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-11
+
 Proportionner au besoin : des choses simples pour des besoins simples. Mesuré une fois, une page d'une quarantaine
 de lignes avait produit environ 100 Ko de specs et de revues, trois revues, deux revues ciblées et quatre
 signatures, pour un code écrit en une minute.
