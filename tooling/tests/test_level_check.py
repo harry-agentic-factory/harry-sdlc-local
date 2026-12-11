@@ -391,6 +391,18 @@ def test_light_feature_growing_past_a_small_change_goes_to_standard(env):
     assert "au-delà d'un petit changement" in out["decision"]
 
 
+def test_an_english_decision_log_gets_its_raised_level_in_english(env):
+    env.setup(None)
+    (env.ws / "E" / "decisions.md").write_text(
+        "# E — decisions\n\n| # | Decision | Choice | Source |\n|---|---|---|---|\n"
+        "| D1 | Process level | allégé | proposed by Harry |\n")
+    commit(env.repo, {"src/auth/permissions.py": "ALLOWED = {'admin'}\n"})
+    rc, out, err = env.check()
+    assert rc == 0, err
+    assert out["decision"] == "| D2 | Process level | renforcé | raised by the diff check (E-1): authentication or permissions |"
+    assert gates.process_level(env.ws, "E") == "renforcé"
+
+
 def test_standard_feature_touching_auth_is_raised_without_being_routed(env):
     env.setup("standard")
     commit(env.repo, {"src/security/jwt.py": "x\n"})

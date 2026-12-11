@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 
+from . import lang
 from .post_mortem import PostMortemStore
 from .status import PIPELINE, Status
 
@@ -80,6 +81,10 @@ _DECISION_ALIASES = {
     "discuter": "discuss", "discussion": "discuss",
     "ignorer": "ignored", "ignoré": "ignored", "ignore": "ignored", "disproportionné": "ignored",
     "disproportionne": "ignored", "ignorer — disproportionné": "ignored", "ignorer - disproportionné": "ignored",
+    # English (AISDLC-I18N-11): the words of the English verdict template; the codes themselves pass through.
+    "other fix": "other", "rejected": "rejected",
+    "ignored": "ignored", "disproportionate": "ignored", "ignore — disproportionate": "ignored",
+    "ignore - disproportionate": "ignored",
 }
 _SEVERITY_BY_LETTER = {"B": "high", "M": "medium", "m": "low", "S": "low", "H": "medium"}
 ENGINE_AGENTS = frozenset({"harry-archi", "reviewer", "deployer", "recetteur", "fixer", "demo", "e2e-author",
@@ -136,7 +141,8 @@ _ROLE_TOKENS = {
 }
 _ROLE_SPLIT = re.compile(r"\s*(?:\+|,|/|&|;|\bet\b|\band\b)\s*", re.I)
 _HEADER_ROW = re.compile(r"^\|\s*#\s*\|")
-_TARGETED = re.compile(r"^##\s+revue\s+cibl[ée]e", re.I)
+# `## Revue ciblée v2 — …` / `## Targeted review v2 — …` (every language, lang.TARGETED_REVIEW)
+_TARGETED = re.compile(r"^##\s+(?:revue\s+cibl[ée]e|targeted\s+review)\b", re.I)
 
 
 def _row_cells(line: str) -> list[str]:
@@ -215,8 +221,11 @@ def findings_for_role(text: str, role: str | None) -> dict[str, str]:
 
 DECISIONS_FILE = "decisions.md"
 LEVEL_DECISION = "niveau de process"
-# Accepted on read so that a decision log written before the rename keeps its meaning.
-_LEVEL_DECISIONS = frozenset({LEVEL_DECISION, "taille de la feature"})
+# The row's name in every language (`Niveau de process`, `Process level`), and its former name (`Taille de la
+# feature`, `Feature size`) so that a decision log written before the rename keeps its meaning. Compared lowercased.
+_LEVEL_DECISIONS = frozenset(
+    n.lower() for n in (*lang.all_names(lang.LEVEL_DECISION), *lang.all_names(lang.SIZE_DECISION))
+)
 LIGHT = "allégé"
 STANDARD = "standard"
 REINFORCED = "renforcé"
@@ -235,7 +244,7 @@ _LEVEL_ALIASES = {
 # The one verdict of a feature in `allégé`: signed by the person who created the feature, who decides every finding.
 CREATOR_ROLE = "createur"
 _LEVEL_HEADERS = {"décision": "decision", "decision": "decision", "choix": "choice", "choice": "choice",
-                  "valeur": "choice"}
+                  "valeur": "choice", "value": "choice"}
 
 
 def normalize_level(raw: str) -> str | None:
@@ -280,19 +289,32 @@ def process_level(root: str | Path, epic: str) -> str:
     return parse_process_level(path.read_text(encoding="utf-8"))
 
 
+def decision_log_language(text: str) -> str:
+    """The language of a decision log, from the header of its (last) table: `en` under `Decision` / `Choice`, French
+    otherwise, and for an empty log (a new epic's default)."""
+    headers = [line.strip() for line in text.splitlines() if _HEADER_ROW.match(line.strip())]
+    names = {_header_name(c) for c in _row_cells(headers[-1])} if headers else set()
+    return "en" if {"decision", "choice"} & names else lang.DEFAULT_LANG
+
+
 def with_process_level(text: str, epic: str, level: str, source: str) -> tuple[str, str]:
     """`text` (a decision log, possibly empty) with `| D<n> | Niveau de process | <level> | <source> |` added, and
-    that row. Pure: the one place the row is written, for the CLI and for any caller that stores the log elsewhere."""
+    that row. Pure: the one place the row is written, for the CLI and for any caller that stores the log elsewhere.
+
+    The row's name follows the log's language: `Process level` under an English table (`Decision`, `Choice`), the
+    French name otherwise and in a new log. The level itself is never translated."""
     if level not in LEVELS:
         raise ValueError(f"unknown process level '{level}', expected one of {', '.join(LEVELS)}")
     ids = [int(m.group(1)) for m in re.finditer(r"^\|\s*D(\d+)\s*\|", text, re.M)]
-    values = {"#": f"D{max(ids, default=0) + 1}", "decision": "Niveau de process", "choice": level,
-              "source": source.replace("|", "/").replace("\n", " ").strip()}
-    row = f"| {values['#']} | {values['decision']} | {level} | {values['source']} |"
     lines = text.splitlines()
     headers = [i for i, line in enumerate(lines) if _HEADER_ROW.match(line.strip())]
+    raw = [_header_name(c) for c in _row_cells(lines[headers[-1]].strip())] if headers else []
+    values = {"#": f"D{max(ids, default=0) + 1}", "decision": lang.LEVEL_DECISION[decision_log_language(text)],
+              "choice": level,
+              "source": source.replace("|", "/").replace("\n", " ").strip()}
+    row = f"| {values['#']} | {values['decision']} | {level} | {values['source']} |"
     if headers:  # insert right after the last row of the (last) decision table, whatever follows it
-        names = [_LEVEL_HEADERS.get(_header_name(c), _header_name(c)) for c in _row_cells(lines[headers[-1]].strip())]
+        names = [_LEVEL_HEADERS.get(n, n) for n in raw]
         if "decision" in names and "choice" in names:  # same column order as the table's own header
             row = "| " + " | ".join(values.get(n, "") for n in names) + " |"
         end = headers[-1] + 1
@@ -490,7 +512,7 @@ def check_verdict(root: str | Path, path: str, gate: str, target: str, review: s
     # its own human additions (H…), and neither case trips this.
     if not all_findings and any(not i.startswith("H") for i in verdict_decisions(text)):
         raise GateRefused(
-            f"{rel}: no finding found — a review states its findings in the `## Constats` table "
+            f"{rel}: no finding found — a review states its findings in the `## Constats` (`## Findings`) table "
             f"(`| B1 | bloquant | … |`), not as sections; see the review format in the reviewer's definition",
             "review_without_findings")
     # feature gate: a role verdict decides only the findings assigned to its role (D27); a decision it records on

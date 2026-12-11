@@ -29,7 +29,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
-from . import gates
+from . import gates, lang
 from .status import PIPELINE, InvalidTransition, Status, validate_transition
 
 CHECKS_FILE = "process-level-checks.jsonl"
@@ -102,6 +102,18 @@ class Trigger:
     reason: str
     label: str
     paths: list[str] = field(default_factory=list)
+
+
+def _raised_source(root: str | Path, epic: str, story: str, triggers: list[Trigger], floor: str) -> str:
+    """The `Source` cell of a raised level, in the language of the epic's decision log (French: as it always was)."""
+    path = Path(root) / epic / gates.DECISIONS_FILE
+    language = gates.decision_log_language(path.read_text(encoding="utf-8") if path.is_file() else "")
+    names = [tr.label for tr in triggers if tr.level == floor]
+    if language == "en":
+        french = {**LABELS, **{k: v[0] for k, v in SENSITIVE_TOKENS.items()}}
+        names = [lang.LEVEL_TRIGGERS_EN.get(tr.reason, tr.label) if tr.label == french.get(tr.reason) else tr.label
+                 for tr in triggers if tr.level == floor]
+    return lang.LEVEL_RAISED_SOURCE[language].format(story=story, reasons=", ".join(names))
 
 
 @dataclass
@@ -390,7 +402,7 @@ def check_story(sdlc, story: str, repos: list[tuple[str | None, str]], base: str
     row = routed = None
     affected: list[str] = []
     if raised:
-        row = gates.raise_process_level(root, t.epic, floor, f"relevé par le contrôle du diff ({story}) : {reasons}")
+        row = gates.raise_process_level(root, t.epic, floor, _raised_source(root, t.epic, story, triggers, floor))
         summary = f"Process {before} → {floor} : le diff touche {reasons}."
         if before == gates.LIGHT:
             routed = _route_back(sdlc, story, summary, stamp)

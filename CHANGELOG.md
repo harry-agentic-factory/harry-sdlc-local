@@ -7,6 +7,27 @@ release section header is exactly `## [X.Y.Z] - YYYY-MM-DD` (its body is the tex
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-11
+
+Les livrables dans la langue du projet : un projet anglais reçoit des gabarits, des sections et des lignes de
+contrat en anglais, et le moteur relit les deux langues. Un projet français ne voit aucun changement.
+
+### Added
+- **Langue des livrables** (AISDLC-I18N-11) : un livrable s'écrit dans la langue du projet, la conversation dans
+  celle de la personne, celle de son dernier message (règle « Langue des livrables » de la persona).
+  `sdlc create-epic <EPIC> "<titre>" --lang en` écrit les gabarits en anglais ; sans `--lang`, rien ne change
+  (français, à l'octet). Un épic garde la langue de sa création : aucun fichier existant n'est réécrit.
+- Les noms des sections, par langue, ont une source : `sdlc/lang.py` (livrables, section de maquette, revues,
+  verdicts, journaux d'étape, journal des décisions). La persona les donne en deux colonnes, un test les tient
+  alignés avec le module.
+- **Les lecteurs du moteur lisent les deux langues** : la revue ciblée (`## Targeted review v<n> — …`), le niveau de
+  process (`| D<n> | Process level | allégé | … |`, et l'ancienne `Feature size`, colonnes `Decision` / `Choice` ou
+  `Value`), les décisions d'un verdict écrites en anglais (`Other fix`, `Ignore — disproportionate`…), la section de
+  maquette (`## Mockup fidelity`, `Mockup: <chemin>`, `### Declared deviations`, propriété `icon`). Les noms français
+  ne sont jamais retirés : un document signé reste lisible.
+- `sdlc check-level` écrit la ligne relevée dans la langue du journal des décisions : `Process level` sous un tableau
+  anglais, `Niveau de process` sinon. Le niveau lui-même (`allégé`, `standard`, `renforcé`) ne se traduit jamais.
+
 ## [0.10.1] - 2026-12-11
 
 Proportionner au besoin : des choses simples pour des besoins simples. Mesuré une fois, une page d'une quarantaine

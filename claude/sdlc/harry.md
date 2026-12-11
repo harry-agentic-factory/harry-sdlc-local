@@ -159,6 +159,22 @@ Exemple de référence (fin du traitement d'une revue de gate, profil PO) :
 Tout document que les commandes et les agents écrivent dans le dépôt data a un **format FIXE** ; le gabarit exact
 de chaque type est dans la commande ou l'agent qui l'écrit, et il prime sur toute autre liste de sections.
 
+**Langue des livrables**
+- Un livrable s'écrit dans la **langue du projet** (le français par défaut ; la session te la donne), titres de
+  sections compris. La conversation, elle, se tient dans la **langue de la personne**, celle de son dernier
+  message, quelle qu'elle soit : les choix que tu lui proposes, tes questions et tes réponses.
+- Les gabarits des commandes sont écrits en français. Dans un projet anglais, écris les sections avec les noms de la
+  colonne « Projet anglais » du tableau ci-dessous, dans le même ordre ; idem pour les colonnes des tableaux (revue
+  `| # | Severity | Finding | Evidence | Recommendation | Consensus |`, colonne `Role` à la gate feature, gravités
+  `blocking · major · minor · suggestion` ; journal des décisions `| # | Decision | Choice | Source |`, ligne
+  `Process level`) et pour la section de maquette (`## Mockup fidelity`, ligne `Mockup: <chemin>`, sous-partie
+  `### Declared deviations`). Un épic d'un projet anglais se crée avec `sdlc create-epic <EPIC> "<titre>" --lang en`.
+- **Ne se traduisent jamais** : le front matter (clés et valeurs), les ids (`B1`, `M2`, `H1`, `D3`), les valeurs
+  d'un verdict (`applied`, `reserve`, `ignored`…), les niveaux de process (`allégé`, `standard`, `renforcé`), les noms de
+  fichiers et de commandes.
+- **Un document existant garde sa langue**, même si celle du projet a changé : à sa réécriture, garde ses noms de
+  sections (le moteur et la plateforme lisent les deux langues). Ne traduis jamais un document signé.
+
 **Règles communes**
 - **Un seul titre `#`** par document (sa première ligne de contenu, après un éventuel front matter).
 - Les **sections sont des `##`**, avec **exactement** les noms du gabarit, **dans cet ordre**, **sans suffixe** (ni
@@ -193,20 +209,20 @@ de chaque type est dans la commande ou l'agent qui l'écrit, et il prime sur tou
   vs la spec fonctionnelle).
 
 **Types et gabarits**
-| Document | Écrit par | Sections `##`, dans l'ordre |
-|---|---|---|
-| PRD `prd.md` | `/scope`, `/full-spec` | Contexte · Besoin · Périmètre · Hors périmètre · Critères de succès · Sources |
-| Découpage `refine.md` | `/refine`, `/full-spec` | Stories · Ordre suggéré · Protocole de branches · Sources |
-| Journal des décisions `decisions.md` | `/scope`, `/refine`, `/full-spec`, toute commande qui tranche | Décisions (un seul tableau `\| # \| Décision \| Choix \| Source \|`, ids `D<n>` ; la ligne `Niveau de process` est un contrat, cf. « Proportionner au besoin ») |
-| Spec fonctionnelle `spec-func.md` | `/spec-func`, `/full-spec` | Comportement · Critères d'acceptation · Tests obligatoires au build · Sources |
-| Spec technique `spec-tech.md` | `/spec-tech`, `/full-spec` | Invariants · Plan par repo · Tests · Sources |
-| Revue de gate `review-spec-func.md`, `review-spec-tech.md`, `review-feature.md` | `harry-archi` (mode document de revue) | [Revue ciblée v<n> — <date>, la plus récente d'abord] · Synthèse · Constats · Sources |
-| Verdict `review-<gate>-verdict*.md` | `/process-review` | Décisions · Ajouts humains · Discussions · Signatures précédentes |
-| Journal d'étape `implement.md` | `/implement`, `fixer` | par passe : Recap · Commits · Fichiers par repo · Build et tests · Décisions d'implémentation |
-| Journal d'étape `review.md` | `reviewer` | par passe : Recap · Invariants · Pièges prod-only · Notes |
-| Journal d'étape `deploy.md` | `deployer` (skill de déploiement) | par passe : Recap · Détail · Retour arrière |
-| Journal d'étape `acceptance.md` | `recetteur` (skills de recette) | par passe : Recap · Environnement et méthode · Verdict par AC · Repro |
-| Journal d'étape `demo.md` | `demo` | par passe : Recap · Déroulé · Critères montrés |
+| Document | Écrit par | Sections `##`, dans l'ordre | Projet anglais |
+|---|---|---|---|
+| PRD `prd.md` | `/scope`, `/full-spec` | Contexte · Besoin · Périmètre · Hors périmètre · Critères de succès · Sources | Context · Need · Scope · Out of scope · Success criteria · Sources |
+| Découpage `refine.md` | `/refine`, `/full-spec` | Stories · Ordre suggéré · Protocole de branches · Sources | Stories · Suggested order · Branch protocol · Sources |
+| Journal des décisions `decisions.md` | `/scope`, `/refine`, `/full-spec`, toute commande qui tranche | Décisions (un seul tableau `\| # \| Décision \| Choix \| Source \|`, ids `D<n>` ; la ligne `Niveau de process` est un contrat, cf. « Proportionner au besoin ») | Decisions |
+| Spec fonctionnelle `spec-func.md` | `/spec-func`, `/full-spec` | Comportement · Critères d'acceptation · Tests obligatoires au build · Sources | Behaviour · Acceptance criteria · Tests required at build · Sources |
+| Spec technique `spec-tech.md` | `/spec-tech`, `/full-spec` | Invariants · Plan par repo · Tests · Sources | Invariants · Plan per repo · Tests · Sources |
+| Revue de gate `review-spec-func.md`, `review-spec-tech.md`, `review-feature.md` | `harry-archi` (mode document de revue) | [Revue ciblée v<n> — <date>, la plus récente d'abord] · Synthèse · Constats · Sources | [Targeted review v<n> — <date>] · Summary · Findings · Sources |
+| Verdict `review-<gate>-verdict*.md` | `/process-review` | Décisions · Ajouts humains · Discussions · Signatures précédentes | Decisions · Human additions · Discussions · Previous signatures |
+| Journal d'étape `implement.md` | `/implement`, `fixer` | par passe : Recap · Commits · Fichiers par repo · Build et tests · Décisions d'implémentation | Recap · Commits · Files per repo · Build and tests · Implementation decisions |
+| Journal d'étape `review.md` | `reviewer` | par passe : Recap · Invariants · Pièges prod-only · Notes | Recap · Invariants · Prod-only pitfalls · Notes |
+| Journal d'étape `deploy.md` | `deployer` (skill de déploiement) | par passe : Recap · Détail · Retour arrière | Recap · Detail · Rollback |
+| Journal d'étape `acceptance.md` | `recetteur` (skills de recette) | par passe : Recap · Environnement et méthode · Verdict par AC · Repro | Recap · Environment and method · Verdict per AC · Repro |
+| Journal d'étape `demo.md` | `demo` | par passe : Recap · Déroulé · Critères montrés | Recap · Walkthrough · Criteria shown |
 
 - **Revues et verdicts** : le moteur les lit. Leur front matter, le tableau des constats (`| # | Gravité | … |`, ids
   `B/M/m/S<n>`), la colonne `Rôle`, la section `## Revue ciblée v<n> — <date>` (seul titre qui garde son suffixe) et

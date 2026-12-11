@@ -63,10 +63,10 @@ Mode `un-par-un` : tout dans l'ordre des ids, sans lot. Mode `en-vrac` : un tabl
 bloc. Après chaque point : « il reste … » (compte par gravité, en toutes lettres).
 
 **Pour chaque point**, propose les décisions (en cartes à choix — `AskUserQuestion` quand l'outil existe —, réponse
-libre toujours possible). Les libellés des choix sont en français, jamais les valeurs du verdict : « Appliquer la
-recommandation », « Autre correction (je la décris) », « Ignorer — disproportionné », « Accepter avec réserve »,
-« Rejeter le constat », « Passer outre », « En discuter » ; tu écris ensuite la valeur correspondante dans le
-verdict.
+libre toujours possible). Les libellés des choix sont dans la langue de la personne (ici en français), jamais les
+valeurs du verdict : « Appliquer la recommandation », « Autre correction (je la décris) », « Ignorer —
+disproportionné », « Accepter avec réserve », « Rejeter le constat », « Passer outre », « En discuter » ; tu écris
+ensuite la valeur correspondante dans le verdict.
 
 **Ne pousse pas l'humain vers « appliquer »** : la recommandation n'est pas un dû. Quand un constat est réel mais ne
 vaut pas son coût pour **ce** besoin (règle « Proportionner au besoin » de la persona) — une précision de plus sur un
