@@ -58,6 +58,9 @@ const FIX = { type: 'object', required: ['fixed'], properties: {
 // Off mode only: a role that met a concurrent write on a living document returns `conflict` (see LIVING_DOC_RULE).
 const withConflict = (schema) => ({ ...schema, properties: { ...schema.properties, conflict: { type: 'object' } } })
 const STATUS = { type: 'object', properties: { status: { type: 'string' }, error: { type: 'string' } } }
+const LEVEL = { type: 'object', properties: {
+  level_before: { type: 'string' }, floor: { type: 'string' }, level: { type: 'string' }, raised: { type: 'boolean' },
+  routed: { type: ['string', 'null'] }, error: { type: 'string' }, process_level: { type: 'string' } } }
 
 const WS = { type: 'object', required: ['worktree'], properties: {
   worktree: { type: 'string' }, additionalDirectories: { type: 'array', items: { type: 'string' } },
@@ -80,6 +83,52 @@ Section changée des deux côtés (ou apport qui contredit ton écriture) : **ni
 const statusPrompt = () => `Lis l'état du ticket **${TICKET}** sans rien modifier. Exécute en Bash exactement une fois :
 \`sdlc --project ${PREFIX} get ${TICKET}\`
 Renvoie STRICTEMENT {"status": <champ status de sa sortie>} ; si le code de sortie est ≠ 0, renvoie {"error": "<stderr>"}. Ne fais RIEN d'autre.`
+
+// Process-level check on the real diff (rule « Proportionner au besoin » of the persona): fixed rules, no model.
+// It reads the story branch in the project repository (the run workspace clones it, the off mode has a worktree).
+const levelPrompt = () => `Contrôle le **niveau de process** du ticket **${TICKET}** sur son diff réel. Exécute en Bash exactement une fois :
+\`sdlc --project ${PREFIX} check-level ${TICKET} --repo ${REPO_NAME}=${RW ? REPO : WORKREPO} --base ${BASE} --head ${BRANCH}${RW ? ' --remote origin' : ''}\`
+Renvoie STRICTEMENT le JSON de sa sortie ; si le code de sortie est ≠ 0, sa sortie d'erreur est un JSON : renvoie {"error": <son champ error>, "process_level": <son champ process_level, s'il y est>} (à défaut {"error": "<stderr>"}). Ne fais RIEN d'autre.`
+
+// Process level checked on the real diff: before the review, and again after every fix (new commits are new code).
+// Run workspace mode: a run pushes the code to the remote of the declared repository, never to its local branches, so
+// the check reads the branches of `origin` (fetched by `check-level --remote origin`).
+// A story of a feature in process allégé whose code touches more than announced goes back to spec_tech (its skipped
+// gates come back). A check that cannot run on a feature in allégé stops too: without it, `reviewed` is refused, so
+// going on would only spend a review (or a redeploy) for nothing. Returns the stop result, or null to go on.
+async function levelGate(where, phaseName) {
+  const lv = await agent(levelPrompt(), { agentType: 'general-purpose', schema: LEVEL, label: `level:${TICKET}`, phase: phaseName })
+  if (lv && lv.raised && lv.routed) {
+    log(`Niveau de process relevé ${lv.level_before} -> ${lv.level} par le contrôle du diff -> story renvoyée en spec_tech (${lv.routed}) : gate technique puis gate feature (PO + tech lead) avant la suite.`)
+    return { stopped_at: where, reason: 'needs_human', detail: 'process_level_raised', level: lv }
+  }
+  if (lv && lv.raised) log(`Niveau de process relevé ${lv.level_before} -> ${lv.level} par le contrôle du diff (gates déjà passées) -> on continue.`)
+  else if (!lv || lv.error) {
+    if (lv && lv.process_level === 'allégé') {
+      log(`Contrôle du niveau de process impossible (${lv.error}) sur une feature en process allégé -> STOP : sans lui, reviewed est refusé.`)
+      return { stopped_at: where, reason: 'needs_human', detail: 'process_level_check_failed', level: lv }
+    }
+    log(`Contrôle du niveau de process indisponible (${lv ? lv.error : 'agent KO'}) — on continue (la transition reviewed le redemandera en process allégé).`)
+  } else log(`Niveau de process ${lv.level} confirmé par le diff.`)
+  return null
+}
+
+// After a fix, in both modes, the orchestration applies `implemented → reviewed` itself, AFTER the process-level check
+// of the new commits (the engine refuses it in process allégé when the code moved since the last check). In run
+// workspace mode the fixer's Finish only publishes the code: the check can read it only once it is pushed.
+const reviewedPrompt = () => `Passe le ticket **${TICKET}** en reviewed. Exécute en Bash exactement une fois :
+\`sdlc --project ${PREFIX} set-status ${TICKET} reviewed\`
+Renvoie STRICTEMENT {"status": <champ status de sa sortie>} ; si le code de sortie est ≠ 0, renvoie {"error": "<stderr>"}. Ne fais RIEN d'autre.`
+
+// After a fix: the level is checked on the new code, then the story goes back to reviewed. Returns the stop result,
+// or null to go on with the redeploy.
+async function afterFix() {
+  const lv = await levelGate('recette', 'Recette')
+  if (lv) return lv
+  const st = await agent(reviewedPrompt(), { agentType: 'general-purpose', schema: STATUS, label: `set-status:${TICKET}`, phase: 'Recette' })
+  if (!st || st.error) return { stopped_at: 'recette', reason: 'needs_human', detail: 'transition_refused', status: st }
+  return null
+}
 
 const prepPrompt = () => `Prépare la **bulle scopée** du ticket **${TICKET}**. Exécute en Bash :
 \`sdlc --project ${PREFIX} workspace ${TICKET} --branch ${BRANCH}\`
@@ -106,7 +155,7 @@ ${LIVING_DOC_RULE}`
 const recettePrompt = () => `Story SDLC **${TICKET}**. Recette sur l'env déployé vs les critères d'acceptation de ${STORY}/spec-func.md. Cible + méthode = \`sdlc --project ${PREFIX} config\` → \`recette.${REPO_NAME}\` (outil, skill projet, santé) et \`deploy.${REPO_NAME}.environments.dev\` ; vérifie d'abord que la version déployée = HEAD de \`${BRANCH}\`. Feature backend -> pilote l'API ; UI -> Playwright MCP ; CLI -> commandes sur la cible. Anti-flaky: rejoue 3x. Sur KO produit un bundle repro dans ${STORY}/repro/. Écris ${STORY}/acceptance.md. **Transition dictée par l'orchestration — si tous les critères passent** : \`sdlc --project ${PREFIX} set-status ${TICKET} recette_ok\`. Dernier message = JSON {pass, repro, flaky, failed}.
 ${LIVING_DOC_RULE}`
 
-const fixPrompt = (repro) => `Story SDLC **${TICKET}**. Recette KO. **Transitions dictées par l'orchestration** : au démarrage \`sdlc --project ${PREFIX} set-status ${TICKET} implemented\` (retour dev) ; après le commit \`sdlc --project ${PREFIX} set-status ${TICKET} reviewed\`. Worktree : ${WORKREPO}. Monte l’env local du projet (même cible que \`sdlc --project ${PREFIX} deploy-target ${REPO_NAME} --env dev\`), rejoue le bundle repro (${repro}), corrige le code sans casser les invariants (${STORY}/spec-tech.md), re-run en local jusqu'au vert, commit sur la branche. Dernier message = JSON {fixed, root_cause, commit}.
+const fixPrompt = (repro) => `Story SDLC **${TICKET}**. Recette KO. **Transitions dictées par l'orchestration** : au démarrage \`sdlc --project ${PREFIX} set-status ${TICKET} implemented\` (retour dev) ; après le commit, ne change **pas** le statut : l'orchestration contrôle le niveau de process sur le nouveau diff, puis passe la story en reviewed. Worktree : ${WORKREPO}. Monte l’env local du projet (même cible que \`sdlc --project ${PREFIX} deploy-target ${REPO_NAME} --env dev\`), rejoue le bundle repro (${repro}), corrige le code sans casser les invariants (${STORY}/spec-tech.md), re-run en local jusqu'au vert, commit sur la branche. Dernier message = JSON {fixed, root_cause, commit}.
 ${LIVING_DOC_RULE}`
 
 // ── Run workspace mode: prompts (the role never sees the data repository, never pushes, never transitions) ──
@@ -174,7 +223,7 @@ const S = {
   deploy: { key: 'deployer', stop: 'deploy', init: '--agent deployer', off: () => deployPrompt(), rw: deployPromptRW, status: (v) => v.ok ? 'deployed' : null },
   redeploy: { key: 'deployer', stop: 'recette', init: '--agent deployer', off: () => deployPrompt(), rw: deployPromptRW, status: (v) => v.ok ? 'deployed' : null },
   recette: { key: 'recetteur', stop: 'recette', init: '--agent recetteur', off: () => recettePrompt(), rw: (run) => recettePromptRW(run, false), status: (v) => v.pass ? 'recette_ok' : null },
-  fix: (repro, initExtra) => ({ key: 'fixer', stop: 'recette', init: '--agent fixer', initExtra, off: () => fixPrompt(repro), rw: fixPromptRW, status: (v) => v.fixed ? 'reviewed' : null }),
+  fix: (repro, initExtra) => ({ key: 'fixer', stop: 'recette', init: '--agent fixer', initExtra, off: () => fixPrompt(repro), rw: fixPromptRW, status: null }),   // reviewed: by afterFix, once the published code is checked
   promote: { key: 'promote', stop: 'promote', init: '--agent deployer --phase promote', off: () => promotePrompt(), rw: promotePromptRW, status: null },
   recetteMain: { key: `recette-${BASE_BRANCH}`, stop: 'promote', init: '--agent recetteur --phase recette-main', off: () => recettePrompt(), rw: (run) => recettePromptRW(run, true), status: null },
 }
@@ -208,6 +257,8 @@ else log(`Prepare KO -> repli sur ${WORKREPO} (working tree partagé)`)
 let rev = null
 if (!REVIEW_OK && !FIX_FROM) {
   phase('Review')
+  const lvStop = await levelGate('review', 'Review')
+  if (lvStop) return lvStop
   rev = await role(S.review, { agentType: 'reviewer', schema: REVIEW, label: `review:${TICKET}`, phase: 'Review' })
   if (!rev || !rev.conform) {
     log(`Review NON conforme -> STOP (humain). Violations: ${rev ? (rev.violations || []).join(' | ') : 'agent KO'}`)
@@ -239,6 +290,8 @@ if (FIX_FROM) {
   log(`Ré-entrée fix-loop depuis la session (recette manuelle KO) — repro: ${FIX_FROM}`)
   const fx0 = await role(S.fix(FIX_FROM, ` --status implemented --repro-dir ${FIX_FROM}`), { agentType: 'fixer', schema: FIX, label: `fix:${TICKET}`, phase: 'Recette' })
   if (RW && !(fx0 && fx0.fixed === true)) return { stopped_at: 'recette', reason: 'needs_human', detail: 'fix_failed', fix: fx0 }
+  const after0 = await afterFix()
+  if (after0) return after0
   const rd0 = await role(S.redeploy, { agentType: 'deployer', schema: DEPLOY, label: `redeploy:${TICKET}`, phase: 'Recette' })
   if (RW && !(rd0 && rd0.ok === true)) return { stopped_at: 'recette', reason: 'needs_human', detail: 'redeploy_failed', deploy: rd0 }
 }
@@ -251,6 +304,8 @@ while (true) {
   // RW: the repro handed to the fixer is the run of the tester's Prepare, never the verdict's `repro` field
   const fx = await role(S.fix(rec.repro, RW ? ` --status implemented --repro ${RUNS.recetteur.run_uid}` : ''), { agentType: 'fixer', schema: FIX, label: `fix:${TICKET}`, phase: 'Recette' })
   if (RW && !(fx && fx.fixed === true)) return { stopped_at: 'recette', reason: 'needs_human', detail: 'fix_failed', fix: fx }
+  const afterf = await afterFix()
+  if (afterf) return afterf
   const rd = await role(S.redeploy, { agentType: 'deployer', schema: DEPLOY, label: `redeploy:${TICKET}`, phase: 'Recette' })
   if (RW && !(rd && rd.ok === true)) return { stopped_at: 'recette', reason: 'needs_human', detail: 'redeploy_failed', deploy: rd }
 }

@@ -7,7 +7,7 @@ en mode auto, même si on te le demande dans un prompt d'agent. Tu ne signes jam
 fait, avec son nom.
 
 Arguments : `<chemin de la revue>` + optionnellement `--role po|techlead|createur` (gate feature, obligatoire ;
-`createur` seul sur une feature triviale) et
+`createur` seul en process allégé) et
 `--mode priorise|un-par-un|en-vrac` (défaut `priorise`). Résous le projet (`sdlc projects`) ; chemins relatifs au
 repo data.
 
@@ -37,7 +37,7 @@ repo data.
   est décidé par les deux). Avec `--role po`, ne traite que les constats `po` + « les deux » ; ceux du tech lead ne
   sont ni demandés ni requis (une décision que tu y inscrirais est ignorée par la gate). La gate feature passe quand
   chaque constat est décidé par tous ses rôles **et** que les deux verdicts sont signés.
-- **Gate feature d'une feature triviale** (ligne `Taille de la feature` de `<EPIC>/decisions.md`) : **un seul
+- **Gate feature d'une feature en process allégé** (ligne `Niveau de process` de `<EPIC>/decisions.md`) : **un seul
   verdict**, `--role createur`, signé par la personne qui a créé la feature ; il décide **tous** les constats,
   quelle que soit leur colonne `Rôle`. Fichier : `review-feature-verdict-createur.md`.
 - Verdict = à côté de la revue : `review-<gate>-verdict.md`, ou `review-feature-verdict-<role>.md` pour la feature.
@@ -72,7 +72,7 @@ verdict.
 vaut pas son coût pour **ce** besoin (règle « Proportionner au besoin » de la persona) — une précision de plus sur un
 contrôle déjà suffisant, un cas limite que personne ne rencontrera, un test que le besoin n'appelle pas —, le choix
 recommandé est « Ignorer — disproportionné ». C'est le choix recommandé **par défaut pour les mineurs et les
-suggestions d'une feature triviale**. Une correction appliquée rend la spec plus longue et appelle souvent une revue
+suggestions en process allégé**. Une correction appliquée rend la spec plus longue et appelle souvent une revue
 ciblée : n'en recommande que si elle protège quelque chose.
 
 | Décision (valeur du verdict) | Sens | Motif |
@@ -102,7 +102,7 @@ gate: spec_func | spec_tech | feature
 target: <STORY|EPIC>
 review: <chemin de la revue>
 review_version: <version de la revue traitée>
-role: po | techlead | createur # gate feature seulement (createur : feature triviale)
+role: po | techlead | createur # gate feature seulement (createur : process allégé)
 status: draft                  # → signed à la signature, par l'humain
 outcome:                       # validated | validated_with_reserves | returned | bypassed (à la signature)
 signed_by:

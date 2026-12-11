@@ -424,44 +424,100 @@ def test_ac7_role_is_required(tmp_path, run):
     assert rc == 1 and "role" in json.loads(err)["error"]
 
 
-# --- proportion: a trivial feature (size row of decisions.md) -----------------------------------------------
+# --- proportion: the process level (row of decisions.md) -------------------------------------------------------
 
-def _size(ws: Path, size: str, header: str = "| # | Décision | Choix | Source |") -> None:
+def _level(ws: Path, level: str, header: str = "| # | Décision | Choix | Source |",
+           decision: str = "Niveau de process") -> None:
     (ws / "E" / "decisions.md").write_text(
         f"# E — décisions\n\n{header}\n|---|---|---|---|\n| D1 | Nouvelle page autonome | oui | PO |\n"
-        f"| D2 | Taille de la feature | {size} | Harry, confirmé par le PO |\n")
+        f"| D2 | {decision} | {level} | Harry, confirmé par le PO |\n")
 
 
-def make_trivial(tmp_path, run) -> Path:
+def make_light(tmp_path, run) -> Path:
     ws = make_f(tmp_path, run, status="spec_tech", gate="feature")
-    _size(ws, "triviale")
+    _level(ws, "allégé")
     return ws
+
+
+H = "| # | Décision | Choix | Source |\n|---|---|---|---|\n"
 
 
 @pytest.mark.parametrize("text,expected", [
     ("", "standard"),
-    ("| # | Décision | Choix | Source |\n|---|---|---|---|\n| D1 | Taille de la feature | triviale | PO |", "triviale"),
-    ("| # | Décision | Choix | Source |\n|---|---|---|---|\n| D1 | **Taille de la feature** | `Risquée` | PO |",
-     "risquée"),
-    ("| # | Source | Choix | Décision |\n|---|---|---|---|\n| D1 | PO | triviale | Taille de la feature |",
-     "triviale"),
-    # the size only moves up on its own: the last row wins
-    ("| # | Décision | Choix | Source |\n|---|---|---|---|\n| D1 | Taille de la feature | triviale | Harry |\n"
-     "| D4 | Taille de la feature | standard | auth touchée |", "standard"),
-    ("| # | Décision | Choix | Source |\n|---|---|---|---|\n| D1 | Taille de la feature | minuscule | PO |",
+    (H + "| D1 | Niveau de process | allégé | PO |", "allégé"),
+    (H + "| D1 | **Niveau de process** | `Renforcé` | PO |", "renforcé"),
+    (H + "| D1 | niveau de process | allege | PO |", "allégé"),
+    (H + "| D1 | Niveau de process | renforce | PO |", "renforcé"),
+    (H + "| D1 | Niveau de process | Standard | PO |", "standard"),
+    ("| # | Source | Choix | Décision |\n|---|---|---|---|\n| D1 | PO | allégé | Niveau de process |", "allégé"),
+    # the level only moves up on its own: the last row wins
+    (H + "| D1 | Niveau de process | allégé | Harry |\n| D4 | Niveau de process | standard | auth touchée |",
      "standard"),
-    ("| # | Décision | Choix | Source |\n|---|---|---|---|\n| D1 | Taille de la page | triviale | PO |", "standard"),
+    (H + "| D1 | Niveau de process | minuscule | PO |", "standard"),
+    (H + "| D1 | Niveau de la page | allégé | PO |", "standard"),
+    # a decision log written before the rename keeps its meaning
+    (H + "| D1 | Taille de la feature | triviale | PO |", "allégé"),
+    (H + "| D1 | **Taille de la feature** | `Risquée` | PO |", "renforcé"),
+    (H + "| D1 | Taille de la feature | standard | PO |", "standard"),
+    (H + "| D1 | Taille de la feature | triviale | Harry |\n| D2 | Niveau de process | renforcé | diff |", "renforcé"),
 ])
-def test_feature_size_is_read_from_the_decision_log(text, expected):
-    assert gates.parse_feature_size(text) == expected
+def test_process_level_is_read_from_the_decision_log(text, expected):
+    assert gates.parse_process_level(text) == expected
+    assert gates.parse_feature_size(text) == expected   # former name, same function
 
 
-def test_feature_size_defaults_to_standard_without_a_decision_log(tmp_path):
+def test_process_level_defaults_to_standard_without_a_decision_log(tmp_path):
+    assert gates.process_level(tmp_path, "E") == "standard"
     assert gates.feature_size(tmp_path, "E") == "standard"
 
 
-def test_trivial_feature_one_creator_verdict_from_spec_tech(tmp_path, run):
-    ws = make_trivial(tmp_path, run)
+def test_levels_are_ordered_and_former_constants_still_resolve():
+    assert gates.LEVELS == ("allégé", "standard", "renforcé")
+    assert [gates.level_rank(lv) for lv in gates.LEVELS] == [0, 1, 2]
+    assert gates.level_rank("inconnu") == 1
+    assert gates.TRIVIAL == gates.LIGHT == "allégé" and gates.SIZES == gates.LEVELS
+    assert gates.DEFAULT_SIZE == gates.DEFAULT_LEVEL == "standard"
+
+
+def test_raise_process_level_appends_a_row_that_wins(tmp_path):
+    (tmp_path / "E").mkdir()
+    _level(tmp_path, "allégé")
+    row = gates.raise_process_level(tmp_path, "E", "standard", "relevé | diff")
+    assert row == "| D3 | Niveau de process | standard | relevé / diff |"
+    text = (tmp_path / "E" / "decisions.md").read_text()
+    assert text.splitlines()[-1] == row and gates.process_level(tmp_path, "E") == "standard"
+    with pytest.raises(ValueError):
+        gates.raise_process_level(tmp_path, "E", "risquée", "x")
+
+
+def test_raise_process_level_creates_the_log_and_follows_a_reordered_header(tmp_path):
+    gates.raise_process_level(tmp_path, "N", "renforcé", "diff")
+    assert gates.process_level(tmp_path, "N") == "renforcé"
+    assert (tmp_path / "N" / "decisions.md").read_text().startswith("# N — décisions\n\n| # | Décision |")
+    (tmp_path / "R").mkdir()
+    (tmp_path / "R" / "decisions.md").write_text(
+        "# R\n\n| # | Source | Choix | Décision |\n|---|---|---|---|\n| D7 | PO | allégé | Niveau de process |\n"
+        "\nUne note sous le tableau.\n")
+    row = gates.raise_process_level(tmp_path, "R", "standard", "diff")
+    text = (tmp_path / "R" / "decisions.md").read_text()
+    assert row == "| D8 | diff | standard | Niveau de process |"
+    assert text.index(row) < text.index("Une note") and gates.process_level(tmp_path, "R") == "standard"
+
+
+def test_with_process_level_is_the_pure_form_of_the_raise(tmp_path):
+    text, row = gates.with_process_level("", "P", "standard", "diff")
+    assert row == "| D1 | Niveau de process | standard | diff |"
+    assert gates.parse_process_level(text) == "standard" and text.startswith("# P — décisions\n")
+    again, row2 = gates.with_process_level(text, "P", "renforcé", "auth")
+    assert row2.startswith("| D2 |") and gates.parse_process_level(again) == "renforcé"
+    with pytest.raises(ValueError):
+        gates.with_process_level("", "P", "triviale", "x")
+    gates.raise_process_level(tmp_path, "P", "standard", "diff")
+    assert (tmp_path / "P" / "decisions.md").read_text() == text  # the file holds the same text
+
+
+def test_light_feature_one_creator_verdict_from_spec_tech(tmp_path, run):
+    ws = make_light(tmp_path, run)
     rc, out, err = run("validate-feature", "E", "--verdict", _feature(ws, "createur"))
     assert rc == 0, err
     assert out["advanced"] == ["E-1", "E-2"] and out["waiting"] == []
@@ -471,12 +527,20 @@ def test_trivial_feature_one_creator_verdict_from_spec_tech(tmp_path, run):
     assert tags == ["[feature E createur M1]", "[feature E createur m1]"]
 
 
-def test_trivial_feature_refuses_the_po_and_techlead_verdicts(tmp_path, run):
-    ws = make_trivial(tmp_path, run)
+def test_former_triviale_row_still_takes_the_light_path(tmp_path, run):
+    ws = make_f(tmp_path, run, status="spec_tech", gate="feature")
+    _level(ws, "triviale", decision="Taille de la feature")
+    rc, out, err = run("validate-feature", "E", "--verdict", _feature(ws, "createur"))
+    assert rc == 0, err
+    assert set(out["verdicts"]) == {"createur"}
+
+
+def test_light_feature_refuses_the_po_and_techlead_verdicts(tmp_path, run):
+    ws = make_light(tmp_path, run)
     rc, _, err = run("validate-feature", "E", "--verdict", _feature(ws, "po"))
     assert rc == 1
     msg = json.loads(err)["error"]
-    assert "createur" in msg and "triviale" in msg
+    assert "createur" in msg and "allégé" in msg
 
 
 def test_standard_feature_refuses_a_creator_verdict_and_stories_in_spec_tech(tmp_path, run):
@@ -488,19 +552,34 @@ def test_standard_feature_refuses_a_creator_verdict_and_stories_in_spec_tech(tmp
     assert rc == 1 and "spec_validated" in json.loads(err)["error"]
 
 
-def test_raising_the_size_brings_back_the_two_roles(tmp_path, run):
-    ws = make_trivial(tmp_path, run)
-    _size(ws, "standard")
+@pytest.mark.parametrize("level", ["renforcé", "standard"])
+def test_non_light_levels_keep_the_two_roles(tmp_path, run, level):
+    ws = make_f(tmp_path, run, status="spec_validated", gate="feature")
+    _level(ws, level)
+    rc, _, err = run("validate-feature", "E", "--verdict", _feature(ws, "createur"))
+    assert rc == 1 and "po, techlead" in json.loads(err)["error"]
+
+
+def test_raising_the_level_brings_back_the_two_roles(tmp_path, run):
+    ws = make_light(tmp_path, run)
+    _level(ws, "standard")
     rc, _, err = run("validate-feature", "E", "--verdict", _feature(ws, "createur"))
     # back on the standard path: the story gates are due again, before any role is even considered
     assert rc == 1 and "spec_validated first" in json.loads(err)["error"]
 
 
-def test_status_names_the_trivial_path(tmp_path, run):
-    ws = make_trivial(tmp_path, run)
+def test_status_names_the_light_path_and_the_level(tmp_path, run):
+    make_light(tmp_path, run)
     rc, out, _ = run("status", "E")
     assert rc == 0
-    assert all("créateur" in t["awaiting"] for t in out["tickets"])
+    assert all("process allégé" in t["awaiting"] and "créateur" in t["awaiting"] for t in out["tickets"])
+    assert out["process_level"] == "allégé"
+
+
+def test_status_level_defaults_to_standard(tmp_path, run):
+    make_f(tmp_path, run)
+    rc, out, _ = run("status", "E")
+    assert rc == 0 and out["process_level"] == "standard"
 
 
 def test_ignored_is_a_final_decision_without_debt_nor_reason(tmp_path, run):

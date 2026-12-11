@@ -133,6 +133,12 @@ def _check_status(backend, story: str, target: str) -> dict:
         validate_transition(current, target)
     except (InvalidTransition, ValueError):
         raise RunError("status_invalid", f"{current}->{target}") from None
+    guard = getattr(backend, "transition_guard", None)
+    if callable(guard):
+        try:
+            guard(story, target)
+        except ValueError as e:   # e.g. level_check_required: the cause travels with the reason
+            raise RunError("status_invalid", f"{current}->{target}:{getattr(e, 'code', 'refused')}") from None
     return {"from": current, "to": target, "applied": True}
 
 
@@ -325,7 +331,9 @@ def run_init(project: str | None = None, *, agent: str | None, story: str | None
             try:
                 backend.transition(scope.story, status)
             except Exception as e:
-                raise RunError("status_invalid", f"{status_res['from']}->{status}") from e
+                cause = getattr(e, "code", None)
+                raise RunError("status_invalid", f"{status_res['from']}->{status}"
+                                                 + (f":{cause}" if isinstance(cause, str) else "")) from e
         os.rename(partial, final)
     except BaseException:
         shutil.rmtree(partial, ignore_errors=True)

@@ -32,6 +32,11 @@
       {
         "pass": true
       }
+    ],
+    "set-status:": [
+      {
+        "status": "reviewed"
+      }
     ]
   }
 }

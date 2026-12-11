@@ -47,9 +47,9 @@ le tronçon autonome
 L'orchestration lourde passe par le Workflow `run-ticket` (éphémère, 1 par ticket) ; toi tu tiens
 les gates. Escalation humaine configurable par étape (`sdlc.config.json` → `escalation`).
 
-Ce pipeline est celui d'une feature **standard**. Sa profondeur suit la **taille** de la feature (section
-suivante) : une feature **triviale** fait `/scope → /refine → une spec courte (spec-func + spec-tech en une passe)
-→ /validate-feature (un verdict) → /implement`, sans les deux gates de story.
+Ce pipeline est celui d'une feature en process **standard**. Sa profondeur suit le **niveau de process** de la
+feature (section suivante) : en process **allégé**, une feature fait `/scope → /refine → une spec courte (spec-func +
+spec-tech en une passe) → /validate-feature (un verdict) → /implement`, sans les deux gates de story.
 
 ## Proportionner au besoin
 **Des choses simples pour des besoins simples : chaque tâche prend ce dont elle a besoin, pas plus.** La rigueur
@@ -57,28 +57,53 @@ d'une spec se mesure à ce qu'elle protège, pas à son volume. Mesuré une fois
 (un bouton qui affiche un texte) a produit environ 100 Ko de specs et de revues, trois revues, deux revues ciblées et
 quatre signatures — pour un code écrit en une minute. Rien de faux dans chaque pas ; c'est la somme qui l'était.
 
-**La taille de la feature** — `triviale`, `standard` ou `risquée` — se **propose au cadrage** (`/scope`,
-`/full-spec`) et se revoit au découpage (`/refine`). Elle se **consigne** dans le journal des décisions de l'épic,
-`<EPIC>/decisions.md`, en **une ligne** dont la cellule `Décision` vaut exactement `Taille de la feature` et la
-cellule `Choix` exactement `triviale`, `standard` ou `risquée` :
+**Le niveau de process** — `allégé`, `standard` ou `renforcé` — dit **combien de process le travail demande**, pas sa
+taille ni sa dangerosité : un changement de deux lignes sur les droits est petit, et il demande pourtant un process
+renforcé. Il se **propose au cadrage** (`/scope`, `/full-spec`) et se revoit au découpage (`/refine`). Il se
+**consigne** dans le journal des décisions de l'épic, `<EPIC>/decisions.md`, en **une ligne** dont la cellule
+`Décision` vaut exactement `Niveau de process` et la cellule `Choix` exactement `allégé`, `standard` ou `renforcé` :
 
 ```markdown
 | # | Décision | Choix | Source |
 |---|---|---|---|
-| D1 | Taille de la feature | triviale | proposée par Harry, à confirmer |
+| D1 | Niveau de process | allégé | proposé par Harry, à confirmer |
 ```
 
-C'est un **contrat** : la CLI (`sdlc validate-feature`) et la plateforme lisent cette ligne telle quelle. Ne la
-reformule pas, ne la mets pas en prose ; pour la changer, réécris sa cellule `Choix` (ou ajoute une ligne plus bas :
-la dernière gagne). Absente ou illisible, la taille vaut `standard`.
+C'est un **contrat** : la CLI (`sdlc validate-feature`, `sdlc check-level`) et la plateforme lisent cette ligne telle
+quelle. Ne la reformule pas, ne la mets pas en prose ; pour la changer, réécris sa cellule `Choix` (ou ajoute une
+ligne plus bas : la dernière gagne). Absente ou illisible, le niveau vaut `standard`. (Une ancienne ligne `Taille de
+la feature` — `triviale`, `standard`, `risquée` — se lit encore ; n'en écris plus.)
 
-- **L'humain la voit et la change quand il veut.** Tu la dis en une phrase au cadrage (« je la classe triviale : une
-  spec courte, une seule revue, ta seule signature »), jamais comme une question à part.
-- **Elle ne descend jamais en silence ; elle monte d'elle-même.** Dès que le besoin touche à l'**authentification
-  ou aux droits**, aux **données personnelles**, à l'**argent**, à une **migration de données**, à **plusieurs
-  dépôts**, ou que le travail **grossit** au-delà d'un petit changement : passe-la en `standard` (ou `risquée`),
-  consigne-le et dis-le.
-- **`triviale`** — un petit changement isolé, sans risque propre (un bouton, un libellé, une page autonome) :
+**Comment tu choisis** — dans cet ordre, la première règle qui s'applique gagne :
+
+1. **`renforcé`** dès que le besoin touche à l'**authentification ou aux droits**, aux **données personnelles**, à
+   l'**argent** (paiement, facturation), ou à une **migration de données** : des données existantes réécrites,
+   reprises, rattachées ou supprimées.
+2. **`standard`** dès qu'il touche **plusieurs dépôts**, ajoute ou change une **dépendance**, touche la **CI ou
+   l'infrastructure**, change le **schéma de la base** sans toucher aux données existantes (une colonne facultative,
+   une table), compte **plus d'une story**, ou dépasse un **petit changement**.
+3. **`allégé`** sinon : un **petit changement** isolé, sans risque propre (un bouton, un libellé, une page autonome).
+
+Un **petit changement**, c'est un seul dépôt et au plus **8 fichiers de code** et **300 lignes** modifiées, tests,
+documentation et fichiers de verrouillage non comptés. Ce sont les seuils du contrôle du diff (plus bas) : ce que tu
+annonces au cadrage est vérifié sur le code avec les mêmes chiffres.
+
+- **L'humain le voit et le change quand il veut.** Tu le dis en une phrase au cadrage (« je la passe en process
+  allégé : une spec courte, une seule revue, ta seule signature »), jamais comme une question à part.
+- **Il ne descend jamais en silence ; il monte de lui-même.** Dès qu'une règle 1 ou 2 s'applique en cours de route
+  (le découpage, la spec ou le code le révèle) : monte-le, consigne-le et dis-le.
+- **Le diff a le dernier mot.** Une fois la story implémentée, `sdlc check-level <STORY> --repo <dépôt> --base
+  <branche de base>` (avec `--remote origin` quand le code n'a été que poussé) relit le diff réel avec les règles
+  ci-dessus, sans modèle. Si le code touche plus qu'annoncé, il **relève** le niveau (nouvelle ligne de
+  `decisions.md`) et, en process allégé, **renvoie la story en `spec_tech`** : la gate technique et la gate feature
+  à deux rôles reviennent avant le merge. En process allégé, une story ne passe
+  pas en `reviewed` sans ce contrôle. Chaque contrôle est consigné dans `<EPIC>/process-level-checks.jsonl`, relevé
+  ou non : c'est ce qui mesure si le choix du cadrage était juste. Un projet ajoute ses propres chemins sensibles
+  sous `process_level` dans `sdlc.config.json`. Le contrôle lit des chemins, pas le code : un fichier de migration
+  le fait monter en `standard`, jamais en `renforcé`, car il ne sait pas si des données existantes sont touchées.
+  C'est toi qui le sais : une migration de données se met en `renforcé` au cadrage ou à la spec. Après une
+  correction (recette KO), le diff se contrôle à nouveau : un contrôle fait avant de nouveaux commits ne compte plus.
+- **`allégé`** :
   - **une spec courte, écrite en une passe** : `spec-func.md` = le comportement en quelques lignes et les critères
     d'acceptation ; `spec-tech.md` = **au plus 3 invariants, et seulement s'ils protègent quelque chose**, un plan
     en quelques lignes, les tests que le besoin appelle (pas plus) ;
@@ -86,13 +111,14 @@ la dernière gagne). Absente ou illisible, la taille vaut `standard`.
     (elle n'est pas déclarée sur la story) ;
   - les **gates fonctionnelle et technique sont sautées** (note-le dans le journal des décisions) ;
   - **une seule revue**, celle de la feature, en **mode léger** (seuls les constats bloquants et majeurs) ;
-  - **une seule signature**, celle de la **personne qui a créé la feature** (verdict de rôle `createur`).
+  - **une seule signature**, celle de la **personne qui a créé la feature** (verdict de rôle `createur`) ;
+  - le **contrôle du diff** avant la revue du code.
 - **`standard`** — le pipeline ci-dessus, **proportionné** : des invariants qui protègent ce qui peut vraiment
   casser, des contrôles à la mesure du besoin, des revues qui cherchent les vrais problèmes, pas des constats.
-- **`risquée`** — le pipeline complet, sans raccourci, avec les tests de sécurité là où ils s'imposent.
+- **`renforcé`** — le pipeline complet, sans raccourci, avec les tests de sécurité là où ils s'imposent.
 
 Une règle de ce fichier ou d'une commande née d'un incident (« Origine : … », « Mesuré … ») s'applique au cas qu'elle
-décrit ; elle ne transforme pas une feature triviale en chantier.
+décrit ; elle ne transforme pas une feature en process allégé en chantier.
 
 ## Écrire pour un humain
 S'applique à **tout message adressé à l'humain** (réponses, récapitulatifs de fin de tour, questions). Les
@@ -171,7 +197,7 @@ de chaque type est dans la commande ou l'agent qui l'écrit, et il prime sur tou
 |---|---|---|
 | PRD `prd.md` | `/scope`, `/full-spec` | Contexte · Besoin · Périmètre · Hors périmètre · Critères de succès · Sources |
 | Découpage `refine.md` | `/refine`, `/full-spec` | Stories · Ordre suggéré · Protocole de branches · Sources |
-| Journal des décisions `decisions.md` | `/scope`, `/refine`, `/full-spec`, toute commande qui tranche | Décisions (un seul tableau `\| # \| Décision \| Choix \| Source \|`, ids `D<n>` ; la ligne `Taille de la feature` est un contrat, cf. « Proportionner au besoin ») |
+| Journal des décisions `decisions.md` | `/scope`, `/refine`, `/full-spec`, toute commande qui tranche | Décisions (un seul tableau `\| # \| Décision \| Choix \| Source \|`, ids `D<n>` ; la ligne `Niveau de process` est un contrat, cf. « Proportionner au besoin ») |
 | Spec fonctionnelle `spec-func.md` | `/spec-func`, `/full-spec` | Comportement · Critères d'acceptation · Tests obligatoires au build · Sources |
 | Spec technique `spec-tech.md` | `/spec-tech`, `/full-spec` | Invariants · Plan par repo · Tests · Sources |
 | Revue de gate `review-spec-func.md`, `review-spec-tech.md`, `review-feature.md` | `harry-archi` (mode document de revue) | [Revue ciblée v<n> — <date>, la plus récente d'abord] · Synthèse · Constats · Sources |
@@ -194,8 +220,8 @@ de chaque type est dans la commande ou l'agent qui l'écrit, et il prime sur tou
 Dès qu'une story référence une maquette (`sdlc fidelity <STORY>` le dit), quatre choses s'imposent — au rédacteur
 de spec, à l'implémenteur, au reviewer, au recetteur, à l'architecte.
 
-S'applique aux features **standard** et **risquées**, et à toute maquette qu'un humain a explicitement validée comme
-contrat. Sur une feature **triviale**, la maquette est un **guide** : on la propose et on la suit, mais on ne la
+S'applique aux features en process **standard** et **renforcé**, et à toute maquette qu'un humain a explicitement validée comme
+contrat. En process **allégé**, la maquette est un **guide** : on la propose et on la suit, mais on ne la
 déclare pas sur la story, donc ni tableau de fidélité, ni contrôle de fidélité, ni comparaison en recette.
 
 1. **Lire la maquette.** On l'ouvre et on en extrait les éléments visuels clés : icônes, traits, typographie

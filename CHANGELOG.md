@@ -13,16 +13,43 @@ signatures, pour un code écrit en une minute.
 
 ### Added
 
-- **Taille de la feature** (`triviale | standard | risquée`), proposée au cadrage, consignée en une ligne du
-  journal des décisions `<EPIC>/decisions.md` (`| D<n> | Taille de la feature | <taille> | <source> |`, un
-  contrat lu par la CLI et par la plateforme ; absente = `standard`). Elle ne descend jamais en silence et monte
-  d'elle-même (droits, données personnelles, argent, migration, plusieurs dépôts, travail qui grossit).
-- Feature **triviale** : spec courte en une passe (au plus 3 invariants), maquette **guide** non déclarée (pas de
+- **Niveau de process** (`allégé | standard | renforcé`) : combien de process le travail demande, pas sa taille ni
+  sa dangerosité. Proposé au cadrage, consigné en une ligne du journal des décisions `<EPIC>/decisions.md`
+  (`| D<n> | Niveau de process | <niveau> | <source> |`, un contrat lu par la CLI et par la plateforme ; absente =
+  `standard`). La persona dit comment le choisir, dans l'ordre : `renforcé` pour l'authentification ou les droits,
+  les données personnelles, l'argent ou une migration de données ; `standard` pour plusieurs dépôts, une
+  dépendance, la CI ou l'infrastructure, plus d'une story ou plus qu'un **petit changement** (un dépôt, au plus 8
+  fichiers de code et 300 lignes, tests, documentation et verrous non comptés) ; `allégé` sinon. Il ne descend
+  jamais en silence et monte de lui-même.
+- Process **allégé** : spec courte en une passe (au plus 3 invariants), maquette **guide** non déclarée (pas de
   tableau de fidélité), gates fonctionnelle et technique sautées, revue de la feature en mode léger, **un seul
   verdict** de rôle `createur` signé par la personne qui a créé la feature. `sdlc validate-feature` l'applique
-  (stories prises en `spec_tech`, transition `spec_tech → feature_validated`) et `sdlc status` le dit.
+  (stories prises en `spec_tech`, transition `spec_tech → feature_validated`) et `sdlc status` le dit (champ
+  `process_level` pour un épic ou une story).
+- **`sdlc check-level <STORY> --repo [<nom>=]<chemin> --base <ref> [--head <ref>] [--remote <remote>]`** :
+  contrôle le niveau sur le **diff réel**, avec des règles fixes sur les chemins touchés, sans modèle. Un fichier de
+  migration le monte en `standard`, jamais en `renforcé` : le contrôle lit des chemins et ne sait pas si des données
+  existantes sont touchées ; une migration de données se décide au cadrage. Avec `--remote`, il lit la base et la
+  tête sur ce remote, récupérées d'abord : le code qu'un run a publié, jamais une branche locale restée en arrière.
+  Quand il ne peut pas tourner, son erreur dit le niveau qu'il n'a pas pu contrôler (`process_level`). Quand le code touche plus qu'annoncé,
+  il **relève** le niveau (nouvelle ligne de `decisions.md`, la dernière gagne) ; en process allégé, il renvoie la
+  story en `spec_tech` (nouvelle transition `implemented → spec_tech`, journalisée) pour que ses gates sautées
+  reviennent, et nomme les autres stories de la feature qui les ont sautées aussi. Il ne fait jamais descendre le
+  niveau. Chaque contrôle, relevé ou non, est consigné dans `<EPIC>/process-level-checks.jsonl` : de quoi mesurer
+  si le choix du cadrage était juste. Un projet ajoute ses chemins sensibles, ses chemins ignorés et ses seuils sous
+  `process_level` dans `sdlc.config.json`.
+- Bibliothèque : `gates.with_process_level(texte, épic, niveau, source)` rend le journal de décisions avec la
+  nouvelle ligne, sans fichier, pour un appelant qui range `decisions.md` ailleurs que sur disque.
+- En process allégé, `implemented → reviewed` est **refusé** (`level_check_required`) tant que le diff **actuel**
+  de la story n'a pas été contrôlé : des commits après le contrôle (une correction) en demandent un nouveau ; un
+  dépôt devenu illisible depuis (un workspace de run nettoyé) ne bloque pas. `sdlc run finish --status reviewed`
+  passe par le même garde-fou. Le workflow `run-ticket` lance le contrôle avant la revue et après chaque
+  correction (étape `level:`, en mode run workspace sur `origin`) ; il s'arrête quand la story est renvoyée en
+  conception (`detail: process_level_raised`) ou quand le contrôle ne peut pas tourner sur une feature en process
+  allégé (`process_level_check_failed`). Après une correction, c'est lui qui passe la story en `reviewed`, une fois
+  le code publié contrôlé (étape `set-status:`) : le correcteur ne la transitionne plus.
 - Décision de verdict **`ignored`** (« Ignorer — disproportionné ») : finale, sans dette ni motif ; le choix
-  recommandé par défaut pour les mineurs et les suggestions d'une feature triviale.
+  recommandé par défaut pour les mineurs et les suggestions en process allégé.
 - `scripts/install-copy.sh` : installation **par copie**, pour une machine sans liens symboliques (Git
   Bash sous Windows, mode développeur désactivé, où `install.sh` échoue en `WinError 5` sur le renommage
   de `current`). Même contenu dans `$CLAUDE_HOME`, en fichiers réels, et la commande `sdlc` posée comme
@@ -36,8 +63,14 @@ signatures, pour un code écrit en une minute.
   n'ouvre plus de constat sur la précision ajoutée par la ronde précédente sauf défaut réel.
 - `/spec-tech` : les invariants sont proportionnés (« sois exhaustif » retiré) ; `/scope` demande d'abord le dépôt
   quand aucun code n'est visible ; `/refine` dit qu'un run d'usine pose toujours son tronc, même pour une story.
-- La règle « La maquette est une exigence » s'applique aux features standard et risquées (et aux maquettes validées
+- La règle « La maquette est une exigence » s'applique aux process standard et renforcé (et aux maquettes validées
   comme contrat).
+- Le premier nom de la proportion sur `main`, « Taille de la feature » `triviale | standard | risquée`, jamais
+  publié dans une version, devient « Niveau de process » `allégé | standard | renforcé` : « risquée » se lisait
+  comme un jugement sur la feature, et le critère réel est la sensibilité du travail, pas sa taille. Une ligne
+  déjà écrite avec les anciens noms se lit encore ; `gates.parse_feature_size`, `gates.feature_size`,
+  `gates.TRIVIAL` et `gates.SIZES` restent comme alias de `parse_process_level`, `process_level`, `LIGHT` et
+  `LEVELS`.
 
 ### Fixed
 

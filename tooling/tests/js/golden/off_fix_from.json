@@ -7,9 +7,21 @@
       "phase": "Prepare"
     },
     {
-      "prompt": "Story SDLC **DEMO-E-1**. Recette KO. **Transitions dictées par l'orchestration** : au démarrage `sdlc --project DEMO set-status DEMO-E-1 implemented` (retour dev) ; après le commit `sdlc --project DEMO set-status DEMO-E-1 reviewed`. Worktree : /wt/app-repo. Monte l’env local du projet (même cible que `sdlc --project DEMO deploy-target app-repo --env dev`), rejoue le bundle repro (/data/demo/repro-manual), corrige le code sans casser les invariants (/data/demo/DEMO-E/stories/DEMO-E-1/spec-tech.md), re-run en local jusqu'au vert, commit sur la branche. Dernier message = JSON {fixed, root_cause, commit}.\n**Écrire un document vivant** (règle de la persona) : à la lecture de chaque document de /data/demo/DEMO-E/stories/DEMO-E-1/ que tu vas écrire, garde une copie de base dans ton brouillon et note `git hash-object <fichier>` (`none` si absent).\nJuste avant d'écrire, recalcule l'empreinte : égale ⇒ écris avec Edit/Write seulement (jamais de redirection Bash, `sed -i` ni `tee`) ; différente, ou « modified since read » ⇒ conflit : relis, `diff -u <copie> <fichier>`, classe les sections.\nSans section divergente : refais sur la dernière version en gardant ses apports, puis `sdlc --project DEMO journal DEMO-E-1 --entry \"doc <type> refait sur <empreinte courte> : <apport>\"`.\nSection changée des deux côtés (ou apport qui contredit ton écriture) : **ni écriture ni `set-status`** ; ajoute à ton JSON final `conflict: {doc, base, latest, intermediate, divergent, intended}` et arrête-toi.",
+      "prompt": "Story SDLC **DEMO-E-1**. Recette KO. **Transitions dictées par l'orchestration** : au démarrage `sdlc --project DEMO set-status DEMO-E-1 implemented` (retour dev) ; après le commit, ne change **pas** le statut : l'orchestration contrôle le niveau de process sur le nouveau diff, puis passe la story en reviewed. Worktree : /wt/app-repo. Monte l’env local du projet (même cible que `sdlc --project DEMO deploy-target app-repo --env dev`), rejoue le bundle repro (/data/demo/repro-manual), corrige le code sans casser les invariants (/data/demo/DEMO-E/stories/DEMO-E-1/spec-tech.md), re-run en local jusqu'au vert, commit sur la branche. Dernier message = JSON {fixed, root_cause, commit}.\n**Écrire un document vivant** (règle de la persona) : à la lecture de chaque document de /data/demo/DEMO-E/stories/DEMO-E-1/ que tu vas écrire, garde une copie de base dans ton brouillon et note `git hash-object <fichier>` (`none` si absent).\nJuste avant d'écrire, recalcule l'empreinte : égale ⇒ écris avec Edit/Write seulement (jamais de redirection Bash, `sed -i` ni `tee`) ; différente, ou « modified since read » ⇒ conflit : relis, `diff -u <copie> <fichier>`, classe les sections.\nSans section divergente : refais sur la dernière version en gardant ses apports, puis `sdlc --project DEMO journal DEMO-E-1 --entry \"doc <type> refait sur <empreinte courte> : <apport>\"`.\nSection changée des deux côtés (ou apport qui contredit ton écriture) : **ni écriture ni `set-status`** ; ajoute à ton JSON final `conflict: {doc, base, latest, intermediate, divergent, intended}` et arrête-toi.",
       "agentType": "fixer",
       "label": "fix:DEMO-E-1",
+      "phase": "Recette"
+    },
+    {
+      "prompt": "Contrôle le **niveau de process** du ticket **DEMO-E-1** sur son diff réel. Exécute en Bash exactement une fois :\n`sdlc --project DEMO check-level DEMO-E-1 --repo app-repo=/wt/app-repo --base main --head feat/DEMO-E-1`\nRenvoie STRICTEMENT le JSON de sa sortie ; si le code de sortie est ≠ 0, sa sortie d'erreur est un JSON : renvoie {\"error\": <son champ error>, \"process_level\": <son champ process_level, s'il y est>} (à défaut {\"error\": \"<stderr>\"}). Ne fais RIEN d'autre.",
+      "agentType": "general-purpose",
+      "label": "level:DEMO-E-1",
+      "phase": "Recette"
+    },
+    {
+      "prompt": "Passe le ticket **DEMO-E-1** en reviewed. Exécute en Bash exactement une fois :\n`sdlc --project DEMO set-status DEMO-E-1 reviewed`\nRenvoie STRICTEMENT {\"status\": <champ status de sa sortie>} ; si le code de sortie est ≠ 0, renvoie {\"error\": \"<stderr>\"}. Ne fais RIEN d'autre.",
+      "agentType": "general-purpose",
+      "label": "set-status:DEMO-E-1",
       "phase": "Recette"
     },
     {

@@ -137,8 +137,8 @@ Le clone jetable du début ne sert qu'à l'amorçage : tu peux le supprimer, le 
 
 ### 2.2 Travailler sur `main` (ce qu'il faut pour l'atelier)
 
-⚠️ **Le tag `v0.10.0` ne contient pas les derniers apports de `main`** (notamment la notion de *taille de
-feature* — `triviale` / `standard` / `risquée` — qui proportionne la profondeur des specs). Deux options :
+⚠️ **Le tag `v0.10.0` ne contient pas les derniers apports de `main`** (notamment le *niveau de
+process* — `allégé` / `standard` / `renforcé` — qui proportionne la profondeur des specs). Deux options :
 
 ```bash
 # option A (recommandée pour l'atelier) : un clone de main, monté en mode dev
@@ -339,24 +339,27 @@ TASKFLOW-1/prd.md          le besoin, le périmètre, ce qui est exclu
 TASKFLOW-1/decisions.md    le journal des décisions, une ligne par arbitrage
 ```
 
-**La ligne à regarder en premier** est la *taille de la feature* — c'est elle qui décide de la profondeur
+**La ligne à regarder en premier** est le *niveau de process* — c'est lui qui décide de la profondeur
 du reste :
 
 ```markdown
 | # | Décision | Choix | Source |
 |---|---|---|---|
-| D1 | Taille de la feature | standard | proposée par Harry, à confirmer |
+| D1 | Niveau de process | standard | proposé par Harry, à confirmer |
 ```
 
-| Taille | Ce que ça change |
+| Niveau | Ce que ça change |
 |---|---|
-| `triviale` | spec courte en une passe, **gates fonctionnelle et technique sautées**, une seule revue, **une seule signature** (celle du créateur) |
+| `allégé` | spec courte en une passe, **gates fonctionnelle et technique sautées**, une seule revue, **une seule signature** (celle du créateur), diff contrôlé avant la revue |
 | `standard` | le pipeline complet, proportionné |
-| `risquée` | pipeline complet sans raccourci, tests de sécurité |
+| `renforcé` | pipeline complet sans raccourci, tests de sécurité |
 
-Elle monte d'elle-même dès qu'on touche à l'authentification, aux droits, aux données personnelles, à
-l'argent, à une migration de données ou à plusieurs dépôts. **Pour une démonstration courte, demande
-`triviale` ; pour montrer la chaîne complète, garde `standard`.**
+Il monte de lui-même : `renforcé` dès qu'on touche à l'authentification, aux droits, aux données
+personnelles, à l'argent ou à une migration de données existantes ; au moins `standard` pour plusieurs dépôts,
+une dépendance, la CI, un changement de schéma ou plus qu'un petit changement (8 fichiers de code, 300 lignes).
+Après l'implémentation, et à nouveau après chaque correction, `sdlc check-level` le vérifie sur le diff réel et le
+relève si besoin. **Pour une démonstration courte,
+demande `allégé` ; pour montrer la chaîne complète, garde `standard`.**
 
 ### 5.3 Découper
 
@@ -585,7 +588,7 @@ Rejeu complet sur `main` (`0.10.0-dev+c982464`), projet jouet, 26 échanges.
 | **3** | `status.json` garde `"branch": null` alors que le worktree et la branche existent (`feat/…`). L'artefact `review.md` n'est pas enregistré dans `artifacts`. | Cosmétique, mais `sdlc get` ne dit pas où est le code. | Rien. |
 | **4** | Le découpage nomme les stories `US-1`, `US-2` — sans préfixe projet. La CLI accepte. | Ambigu dès qu'il y a deux épics. | Demande explicitement des identifiants préfixés au `/refine`. |
 | **5** | `install.sh` repointe la commande `sdlc` **du PATH** même quand on lui donne un `CLAUDE_HOME` isolé. | Une seconde installation « de test » casse la première. | Une seule installation par poste. Contrôle : `readlink $(which sdlc)`. |
-| **6** | Le tag publié `v0.10.0` ne contient pas la notion de *taille de feature* (mergée sur `main` le 8 décembre au soir). | Les stagiaires installés sur le tag n'auront pas le mode « feature triviale ». | Publier `v0.10.1`, ou installer en `--dev` depuis un clone de `main` (§ 2.2). |
+| **6** | Le tag publié `v0.10.0` ne contient pas le *niveau de process* (mergé sur `main` le 8 décembre au soir sous le nom de « taille de feature », renommé ensuite). | Les stagiaires installés sur le tag n'auront pas le process allégé. | Publier `v0.10.1`, ou installer en `--dev` depuis un clone de `main` (§ 2.2). |
 | **7** | Aucune mention de Windows, WSL ou Git Bash dans le dépôt. | Non testé. | § 1.2, à valider sur **un** poste avant la séance. |
 
 ### Ce qui a fonctionné, mesuré

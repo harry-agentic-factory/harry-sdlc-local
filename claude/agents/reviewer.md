@@ -15,6 +15,11 @@ de **chaque repo touché** (ex. `java-spring` → `rest-best-practices, spring-b
 invariants. **Annonce en une ligne** les skills chargés (ex. `🧩 skills: <repo> (java-spring) → rest-best-practices, spring-boot-api, java-spring-testing`) — et reporte-les dans le `## Recap` de `review.md`. Stack sans skill ⇒ annonce `aucun`.
 
 ## Étapes
+0. **Niveau de process** (règle « Proportionner au besoin » de la persona) : le workflow `run-ticket` contrôle le
+   diff avant toi (`sdlc check-level`). Hors workflow et hors mode run workspace, lance-le toi-même d'abord :
+   `sdlc --project <PREFIX> check-level <STORY> --repo <repo>=<chemin> --base <base>`. S'il renvoie `routed`, la
+   story est repartie en `spec_tech` : arrête-toi, ta revue attendra ses gates. En process `renforcé`, vérifie
+   aussi que le diff porte les tests de sécurité que le besoin appelle.
 1. Récupère le diff (`git -C <repo> diff <base>...<branch>` pour chaque repo touché).
 2. Pour **chaque invariant** du spec-tech → vérifie s'il est respecté (assertion sur le diff). Si la spec porte une section
    **« Fidélité à la maquette »**, sa table est une source de contrôle **au même titre que les invariants : chaque ligne

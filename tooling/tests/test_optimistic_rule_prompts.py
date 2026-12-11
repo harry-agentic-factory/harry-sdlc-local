@@ -137,11 +137,12 @@ def test_doc_conflict_matches_golden():
     sc = json.loads((JS / "scenarios" / "off_doc_conflict.json").read_text())
     assert out["result"] == {"stopped_at": "review", "reason": "needs_human", "detail": "doc_conflict",
                              "conflict": sc["responses"]["review:"][0]["conflict"], "status_now": "implemented"}
-    assert [c["label"] for c in out["calls"]] == ["prepare:DEMO-E-1", "review:DEMO-E-1", "status:DEMO-E-1"]
+    assert [c["label"] for c in out["calls"]] == ["prepare:DEMO-E-1", "level:DEMO-E-1", "review:DEMO-E-1",
+                                                  "status:DEMO-E-1"]
     status = out["calls"][-1]
     assert status["agentType"] == "general-purpose" and status["phase"] == "Review"
     assert "`sdlc --project DEMO get DEMO-E-1`" in status["prompt"]
-    assert not any("set-status" in c["prompt"] for c in out["calls"][2:])
+    assert not any("set-status" in c["prompt"] for c in out["calls"][3:])
 
 
 def test_without_conflict_the_same_scenario_goes_on(tmp_path):
@@ -151,7 +152,8 @@ def test_without_conflict_the_same_scenario_goes_on(tmp_path):
     p.write_text(json.dumps(sc))
     out = harness(p)
     labels = [c["label"] for c in out["calls"]]
-    assert "status:DEMO-E-1" not in labels and labels[:3] == ["prepare:DEMO-E-1", "review:DEMO-E-1", "deploy:DEMO-E-1"]
+    assert "status:DEMO-E-1" not in labels and labels[:4] == ["prepare:DEMO-E-1", "level:DEMO-E-1", "review:DEMO-E-1",
+                                                        "deploy:DEMO-E-1"]
 
 
 def test_agent_already_transitioned_still_stops(tmp_path):

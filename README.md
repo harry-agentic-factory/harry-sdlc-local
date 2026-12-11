@@ -106,12 +106,12 @@ stateDiagram-v2
         spec_func_validated --> spec_tech : /spec-tech
         spec_tech --> spec_validated : validate-spec-tech
         spec_validated --> feature_validated : validate-feature
-        draft --> spec_tech : story triviale
+        draft --> spec_tech : process allégé
         spec_func --> spec_tech : gate sautée
     }
     state "2 · RÉALISER — 🤖 agents, 🧑 recette manuelle" as BUILD {
         direction LR
-        implemented --> reviewed : reviewer
+        implemented --> reviewed : check-level puis reviewer
         reviewed --> deployed : deployer
         deployed --> recette_ok : recetteur
         reviewed --> implemented : reject
@@ -131,6 +131,12 @@ Les deux gates sont **sautables** dans la machine — `spec_func → spec_tech` 
 (cette dernière est la flèche `/implement` sortant de la bande 1 depuis `spec_tech`). La version dure est
 portée par l'**orchestration** ; la machine tolère le saut pour ne pas casser les flux existants.
 `reject --to` est la sortie de secours, et elle journalise sa raison.
+En process **allégé** (ligne `Niveau de process` de `<EPIC>/decisions.md`), `implemented → reviewed` exige
+d'abord un contrôle du diff, `sdlc check-level`, qui porte sur le code actuel : des commits après le contrôle (une
+correction) en demandent un nouveau. S'il trouve plus qu'annoncé (droits, argent, données personnelles, migration,
+plusieurs dépôts, plus qu'un petit changement), il relève le niveau et renvoie la story en `spec_tech`
+(`implemented → spec_tech`), pour que ses gates sautées reviennent. Un fichier de migration le monte en `standard` :
+le contrôle lit des chemins et ne sait pas si des données existantes sont touchées.
 
 ### Qui tourne où, et pourquoi la coupure est là
 

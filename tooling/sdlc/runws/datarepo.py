@@ -411,6 +411,14 @@ class DataRepoBackend:
     def transition(self, story: str, target: str) -> None:
         Sdlc(Workspace(self.ws)).set_status(validate_scope_id(story), target)
 
+    def transition_guard(self, story: str, target: str) -> None:
+        """Engine rules a transition must meet beyond the state machine, checked before any write (`run finish`
+        step 1): today, a story of a feature in process allégé is reviewed only once its diff was checked."""
+        t = Workspace(self.ws).load(validate_scope_id(story))
+        if t.status == "implemented" and target == "reviewed":
+            from ..level_check import require_check_before_review
+            require_check_before_review(self.ws, t.epic, t.id)
+
     def _repro_list(self, uid: str) -> list[Entry]:
         """Regular `*.md` published by the run `uid` under `out/sources/repro/` (immutable trace)."""
         prefix = repro_prefix(uid)
