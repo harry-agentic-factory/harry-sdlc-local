@@ -7,6 +7,22 @@ release section header is exactly `## [X.Y.Z] - YYYY-MM-DD` (its body is the tex
 
 ## [Unreleased]
 
+### Added
+- **Kit Brain** : construire et tenir à jour le Brain d'un projet logiciel. `sdlc brain init --out <dir> [--repos a,b]`
+  écrit le squelette du gabarit v2 (21 notes, une note par dépôt, `_questions.md`, `_sources.md`, `00_inbox/`) ;
+  `sdlc brain score [--code DIR]*` donne le score de qualité sans modèle (`deterministic-v1`) d'un commit et ses trous.
+  Gabarit et score sont ceux de la plateforme Harry SDLC (`sdlc/brain/template.py`, `quality.py`, `grading.py`,
+  `citations.py`), portés tels quels : la plateforme importera cette bibliothèque.
+- **Évaluer le fond** : `sdlc brain judge` donne la grille du juge et un prompt par note ; `sdlc brain grade`
+  calcule la pertinence (barème du juge LLM de la plateforme, `sdlc/brain/grade.py` porté tel quel), la
+  justesse (questions de référence comparées à la réponse attendue) et la fidélité (citations vérifiées) à
+  partir des verdicts. Le juge est la session Claude (`/brain-eval`) : aucun appel de modèle dans le moteur.
+- Skill `tech-brain` (la méthode) et commandes de démarrage `/brain-discovery` (explorer seul), `/brain-questions` (proposer, faire valider et enrichir les questions de référence), `/brain-init` (écrire la V0), puis `/brain-gaps`, `/brain-eval`, `/brain-ingest` (une source), `/brain-note` (une session), `/brain-update` (après une feature, et l'inbox), et `/brain-ask` pour interroger le Brain.
+- `sdlc brain convert` : conversion des documents en markdown sans modèle (script `convert_sources.py` du skill
+  `tech-brain`), tableaux gardés, cache par empreinte, inventaire avec tokens estimés. Le moteur installe lui-même
+  ses lecteurs (markitdown, pdfplumber) dans un environnement privé au premier usage ; le cœur reste sans dépendance.
+- `docs/brain-method.md` : qui fait quoi, un diagramme de séquence par commande.
+
 ## [0.10.3] - 2026-12-16
 
 Une gate déjà consignée reste fermée : `/process-review` ne repasse plus en brouillon le verdict signé qui l'a fait passer.

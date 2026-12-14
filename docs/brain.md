@@ -85,6 +85,11 @@ to that folder, found with `git rev-parse --show-prefix`). Refs are resolved by 
 | `snapshot --ref <ref> --out <dir> [--map] [--exclude]*` | Writes the exact notes of the commit + `manifest.json` + `links.json`. `<dir>` must be empty or absent. |
 | `diff --repo R <refA> <refB>` / `diff --manifests <a.json> <b.json>` | File by file comparison; the manifest mode needs no git. |
 | `history <note> [--ref HEAD]` | `git log --follow` of one note, newest first. |
+| `init --out <dir> [--repos a,b]` | Writes the skeleton of a v2 brain (template notes, `_questions.md`, `_sources.md`, `brain-map.yaml`, `00_inbox/`). `<dir>` must be empty or absent; no git command. |
+| `convert [--setup] [--no-setup] <files or folders> --out <cache> [--force] [--via-pdf]` | Documents to markdown without a model (`claude/skills/tech-brain/scripts/convert_sources.py`). On first use it creates the engine's private environment `$HARRY_SDLC_HOME/tools` (or `$HARRY_SDLC_TOOLS`) and installs the readers of `requirements.txt` there; offline, it runs with the built-in readers and says so. The engine itself stays standard library only. |
+| `score [--ref HEAD] [--code DIR]* [--format json\|text]` | Deterministic quality score (`deterministic-v1`, same as the platform) of the notes of one commit, with the gaps. See `docs/brain-method.md`. |
+| `judge [--ref HEAD]` | What the judge (the Claude session, `/brain-eval`) must grade: the rubric and, per expected note, its questions and prompt. |
+| `grade [--judgments J] [--answers A] [--citations C] [--code DIR]* [--format json\|text]` | Relevance (same scoring as the platform LLM grade), correctness (reference questions vs expected answers) and fidelity (checked citations), computed from the judge's verdicts. No model. |
 
 **`normalize` guarantees.** Refused before any write (exit 2): an invalid branch name
 (`branch_invalid`), `main`, `master` or the branch pointed by `origin/HEAD` (`branch_protected`), an
@@ -111,7 +116,7 @@ the brain; without it the command fails with `git_failed` and no ref is created.
 
 Error codes: `brain_not_found`, `brain_not_git`, `brain_ref_unresolved`, `note_not_found`,
 `mapping_unsupported`, `mapping_invalid_category`, `mapping_not_found`, `manifest_invalid`,
-`out_not_empty`, `branch_invalid`, `branch_protected`, `branch_exists`, `git_failed`.
+`out_not_empty`, `verdicts_invalid`, `convert_unavailable`, `branch_invalid`, `branch_protected`, `branch_exists`, `git_failed`.
 Lint codes: `missing_category`, `invalid_category`, `frontmatter_unreadable`.
 
 ## JSON contracts (stable for 0.7.x: keys may be added, never renamed or removed)
