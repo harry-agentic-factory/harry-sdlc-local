@@ -47,6 +47,7 @@ copy_entry() {  # copy_entry <kind> <source path>
 
 for f in "$ENG"/claude/agents/*.md;    do [ -e "$f" ] && copy_entry agents "$f"; done
 for f in "$ENG"/claude/commands/*.md;  do [ -e "$f" ] && copy_entry commands "$f"; done
+for d in "$ENG"/claude/commands/*/;    do [ -e "$d" ] && copy_entry commands "${d%/}"; done
 for f in "$ENG"/claude/workflows/*.js; do [ -e "$f" ] && copy_entry workflows "$f"; done
 for d in "$ENG"/claude/skills/*/;      do [ -e "$d" ] && copy_entry skills "${d%/}"; done
 [ -e "$ENG/claude/sdlc/harry.md" ] && copy_entry sdlc "$ENG/claude/sdlc/harry.md"

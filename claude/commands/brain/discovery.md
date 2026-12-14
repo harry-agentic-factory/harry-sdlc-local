@@ -1,7 +1,7 @@
 **Découverte** du projet, seul, avant d'écrire le Brain : $ARGUMENTS
 
-Charge le skill `tech-brain`. Première des trois étapes du démarrage : `/brain-discovery` (Claude explore
-seul), `/brain-questions` (l'équipe valide les questions), `/brain-init` (Claude écrit la V0). Ici, Claude lit
+Charge le skill `tech-brain`. Première des trois étapes du démarrage : `/brain:discovery` (Claude explore
+seul), `/brain:questions` (l'équipe valide les questions), `/brain:init` (Claude écrit la V0). Ici, Claude lit
 et cartographie ; **il n'écrit aucune note** du Brain.
 
 Arguments attendus (demande ceux qui manquent) : le dossier du Brain à créer, les dépôts de code, les liens
@@ -28,6 +28,6 @@ ou exports des sources hors code (documents SharePoint convertis, exports de tic
    - les premiers constats, chacun sourcé, et les **zones d'ombre** (ce que rien n'explique, ce qui se
      contredit, ce qui semble critique) ;
    - le vocabulaire métier rencontré ;
-   - des **pistes de questions**, matière de `/brain-questions`.
-7. Rends à la personne la carte, les zones d'ombre et les pistes de questions ; propose `/brain-questions`.
+   - des **pistes de questions**, matière de `/brain:questions`.
+7. Rends à la personne la carte, les zones d'ombre et les pistes de questions ; propose `/brain:questions`.
    Ne merge rien.

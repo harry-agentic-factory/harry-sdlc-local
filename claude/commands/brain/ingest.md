@@ -1,8 +1,8 @@
 Intègre une **source** au Brain : un document, une page wiki, un ticket, un compte rendu d'entretien : $ARGUMENTS
 
-Charge le skill `tech-brain`. Différence avec `/brain-note` : ici la matière vient d'une **source extérieure
+Charge le skill `tech-brain`. Différence avec `/brain:note` : ici la matière vient d'une **source extérieure
 identifiable** (on peut la citer et la relire), et ses faits vont dans les notes, sur une branche relue par
-une personne. `/brain-note` dépose ce qu'une **session** a appris, en proposition dans `00_inbox/`.
+une personne. `/brain:note` dépose ce qu'une **session** a appris, en proposition dans `00_inbox/`.
 
 ## Étapes
 1. **Identifier la source** : lien ou fichier, type (doc, ticket, entretien, wiki, CR), date, auteur ou

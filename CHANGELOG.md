@@ -16,8 +16,8 @@ release section header is exactly `## [X.Y.Z] - YYYY-MM-DD` (its body is the tex
 - **Évaluer le fond** : `sdlc brain judge` donne la grille du juge et un prompt par note ; `sdlc brain grade`
   calcule la pertinence (barème du juge LLM de la plateforme, `sdlc/brain/grade.py` porté tel quel), la
   justesse (questions de référence comparées à la réponse attendue) et la fidélité (citations vérifiées) à
-  partir des verdicts. Le juge est la session Claude (`/brain-eval`) : aucun appel de modèle dans le moteur.
-- Skill `tech-brain` (la méthode) et commandes de démarrage `/brain-discovery` (explorer seul), `/brain-questions` (proposer, faire valider et enrichir les questions de référence), `/brain-init` (écrire la V0), puis `/brain-gaps`, `/brain-eval`, `/brain-ingest` (une source), `/brain-note` (une session), `/brain-update` (après une feature, et l'inbox), et `/brain-ask` pour interroger le Brain.
+  partir des verdicts. Le juge est la session Claude (`/brain:eval`) : aucun appel de modèle dans le moteur.
+- Skill `tech-brain` (la méthode) et commandes de démarrage `/brain:discovery` (explorer seul), `/brain:questions` (proposer, faire valider et enrichir les questions de référence), `/brain:init` (écrire la V0), puis `/brain:gaps`, `/brain:eval`, `/brain:ingest` (une source), `/brain:note` (une session), `/brain:update` (après une feature, et l'inbox), et `/brain:ask` pour interroger le Brain.
 - `sdlc brain convert` : conversion des documents en markdown sans modèle (script `convert_sources.py` du skill
   `tech-brain`), tableaux gardés, cache par empreinte, inventaire avec tokens estimés. Le moteur installe lui-même
   ses lecteurs (markitdown, pdfplumber) dans un environnement privé au premier usage ; le cœur reste sans dépendance.

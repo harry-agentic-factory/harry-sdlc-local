@@ -171,6 +171,7 @@ link_kind() {  # link_kind <kind> <pattern>: every entry of the active version
 }
 link_kind agents '*.md'
 link_kind commands '*.md'
+link_kind commands '*/'
 link_kind workflows '*.js'
 link_kind skills '*/'
 [ -e "$ACTIVE/claude/sdlc/harry.md" ] \

@@ -1,8 +1,8 @@
 Propose, puis fait valider et enrichir, les **questions de référence** du Brain : $ARGUMENTS
 
-Charge le skill `tech-brain`. Deuxième des trois étapes du démarrage, **après `/brain-discovery`** (Claude a
-exploré le code, les documents et les tickets) et avant `/brain-init`. Relancer ensuite à chaque lot et après
-chaque `/brain-eval` pour enrichir la liste. Les questions de référence sont celles que
+Charge le skill `tech-brain`. Deuxième des trois étapes du démarrage, **après `/brain:discovery`** (Claude a
+exploré le code, les documents et les tickets) et avant `/brain:init`. Relancer ensuite à chaque lot et après
+chaque `/brain:eval` pour enrichir la liste. Les questions de référence sont celles que
 l'équipe a besoin que le Brain sache : elles décident de ce qu'on documente en premier et servent de test.
 
 ## 1. Proposer, à partir de ce que tu as lu
@@ -31,7 +31,7 @@ Pour chaque question gardée, dans cet ordre :
 - le Brain a une réponse : tu la proposes **comme brouillon**, la personne la valide ou la corrige ;
   sans validation, elle n'est pas une réponse attendue ;
 - sinon : « à écrire par <qui sait> ».
-Note qui a validé et quand : sans réponse attendue validée par un humain, `/brain-eval` ne peut pas juger la
+Note qui a validé et quand : sans réponse attendue validée par un humain, `/brain:eval` ne peut pas juger la
 justesse.
 
 ## 4. Écrire et rendre
@@ -39,4 +39,4 @@ justesse.
    jamais renuméroté), question, pourquoi, réponse attendue, validée par, qui sait, note qui répond,
    priorité, statut. Une question écartée reste, statut `écartée`, avec sa raison.
 2. Rends à la personne : questions gardées, réponses attendues validées, et la liste **par personne** des
-   réponses attendues à obtenir (à envoyer ou à traiter en atelier, puis `/brain-ingest` du compte rendu).
+   réponses attendues à obtenir (à envoyer ou à traiter en atelier, puis `/brain:ingest` du compte rendu).

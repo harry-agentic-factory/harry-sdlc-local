@@ -36,11 +36,11 @@ avant de coder. Une note par sujet, un résumé de dix lignes au plus en tête, 
 - `per-repo/` : une note par dépôt de code.
 - `_questions.md` : les questions auxquelles le Brain doit savoir répondre ; `_sources.md` : le registre des sources.
 - `00_inbox/` : les propositions de notes en attente de relecture (exclues du Brain).
-- `_reports/` : les rapports d'évaluation (`/brain-eval`), exclus du Brain.
+- `_reports/` : les rapports d'évaluation (`/brain:eval`), exclus du Brain.
 
 ## Où ranger une nouvelle information ?
-Une source (document, ticket, compte rendu) entre par `/brain-ingest` ; ce qu'une session a appris, par une
-proposition dans `00_inbox/` (`/brain-note`), que `/brain-update` intègre ou refuse avec la personne. Une information qui contredit une note n'écrase rien : elle va en `Questions ouvertes`
+Une source (document, ticket, compte rendu) entre par `/brain:ingest` ; ce qu'une session a appris, par une
+proposition dans `00_inbox/` (`/brain:note`), que `/brain:update` intègre ou refuse avec la personne. Une information qui contredit une note n'écrase rien : elle va en `Questions ouvertes`
 avec ses deux sources, et une personne tranche.
 
 ## Sources
@@ -57,8 +57,8 @@ category: usage
 
 Les questions auxquelles le Brain doit savoir répondre, propres au projet. Elles décident de ce qu'on
 documente en premier et servent de test : une question sans réponse sourcée est un trou du Brain.
-`/brain-questions` les propose après une première lecture et les fait valider par lots. La réponse attendue,
-écrite ou validée par la personne qui sait, permet de juger la justesse (`/brain-eval`).
+`/brain:questions` les propose après une première lecture et les fait valider par lots. La réponse attendue,
+écrite ou validée par la personne qui sait, permet de juger la justesse (`/brain:eval`).
 
 | # | Question | Pourquoi | Réponse attendue | Validée par | Qui sait | Note qui répond | Priorité | Statut |
 |---|---|---|---|---|---|---|---|---|
@@ -80,7 +80,7 @@ Chaque affirmation d'une note cite une source de ce registre (`[src: id]`) ou un
 
 INBOX_README = """# Boîte de dépôt
 
-Propositions de notes en attente de relecture (`/brain-note`). Ce dossier est exclu du Brain : une
+Propositions de notes en attente de relecture (`/brain:note`). Ce dossier est exclu du Brain : une
 proposition n'est lue par les agents qu'une fois intégrée à une note par une personne.
 """
 

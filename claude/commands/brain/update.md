@@ -2,7 +2,7 @@ Tient le Brain **à jour avec le code** après une feature, et traite les propos
 
 Charge le skill `tech-brain` (procédure maintenir). Argument : la feature (branche, PR ou commit de merge)
 ou, à défaut, « depuis la dernière mise à jour ». Dans Harry SDLC, `/post-mortem` propose déjà la mise à
-jour du Brain en fin d'épic ; `/brain-update` fait la même chose feature par feature, ou hors du cycle SDLC.
+jour du Brain en fin d'épic ; `/brain:update` fait la même chose feature par feature, ou hors du cycle SDLC.
 
 ## 1. Les notes touchées par la feature
 1. Pour chaque dépôt touché : le commit lu par le Brain (dans les `Sources` de sa note `per-repo/`) et le

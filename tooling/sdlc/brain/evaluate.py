@@ -1,6 +1,6 @@
 """`judge` and `grade`: the meaning of the brain, with the Claude session as the judge.
 
-Three measures, each in 0..1, computed here from verdicts that the judge (Claude, `/brain-eval`) writes in
+Three measures, each in 0..1, computed here from verdicts that the judge (Claude, `/brain:eval`) writes in
 JSON; this module never calls a model:
 
 - **relevance** (`--judgments`): per note of the template, each question answered / partial / missing with

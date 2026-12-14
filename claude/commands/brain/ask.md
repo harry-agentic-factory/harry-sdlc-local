@@ -14,6 +14,6 @@ de la même façon, sans commande : le `CLAUDE.md` du dépôt pointe vers le Bra
    - ce qu'il dit « à confirmer » ou en `Questions ouvertes` ;
    - ce qu'il ne dit pas : « pas dans le Brain ». Ne comble pas le trou de mémoire.
 4. Si la réponse manque et que la personne le veut, cherche dans le code au commit ou dans une source du
-   registre, réponds en le disant (« trouvé dans le code, pas dans le Brain »), puis propose `/brain-note`
+   registre, réponds en le disant (« trouvé dans le code, pas dans le Brain »), puis propose `/brain:note`
    pour que le Brain l'apprenne.
-5. Si la question revient ou compte pour l'équipe, propose de l'ajouter à `_questions.md` (`/brain-questions`).
+5. Si la question revient ou compte pour l'équipe, propose de l'ajouter à `_questions.md` (`/brain:questions`).

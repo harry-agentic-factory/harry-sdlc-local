@@ -16,6 +16,7 @@ import pytest
 import enginefx as fx
 
 KINDS = {"agents": "*.md", "commands": "*.md", "workflows": "*.js"}
+KINDS_WITH_SUBFOLDERS = {"commands"}
 
 
 @pytest.fixture(scope="module")
@@ -123,7 +124,10 @@ def test_ac6_link_counts_match_version(env, remote):
     _, cla, hsh, _ = paths(env)
     version_dir = hsh / remote.tag / "claude"
     for kind, pattern in KINDS.items():
-        expected = sorted(p.name for p in (version_dir / kind).glob(pattern))
+        expected = [p.name for p in (version_dir / kind).glob(pattern)]
+        if kind in KINDS_WITH_SUBFOLDERS:
+            expected += [p.name for p in (version_dir / kind).iterdir() if p.is_dir()]
+        expected = sorted(expected)
         assert expected, kind
         assert sorted(p.name for p in (cla / kind).iterdir() if p.is_symlink()) == expected, kind
     skills = sorted(p.name for p in (version_dir / "skills").iterdir() if p.is_dir())

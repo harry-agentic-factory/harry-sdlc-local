@@ -77,7 +77,7 @@ def add_parser(sub) -> argparse.ArgumentParser:
     a.add_argument("args", nargs=argparse.REMAINDER,
                    help="passed to convert_sources.py: <files or folders> --out <cache> [--force] [--via-pdf] | --check")
 
-    a = bs.add_parser("judge", help="what the judge (Claude, /brain-eval) must grade: rubric and one prompt per note")
+    a = bs.add_parser("judge", help="what the judge (Claude, /brain:eval) must grade: rubric and one prompt per note")
     _common(a); _exclude(a); _map(a)
     a.add_argument("--ref", default=None, help="ref (default: HEAD)")
 
