@@ -7,7 +7,7 @@ release section header is exactly `## [X.Y.Z] - YYYY-MM-DD` (its body is the tex
 
 ## [Unreleased]
 
-## [0.10.3] - 2026-12-15
+## [0.10.3] - 2026-12-16
 
 Une gate déjà consignée reste fermée : `/process-review` ne repasse plus en brouillon le verdict signé qui l'a fait passer.
 
