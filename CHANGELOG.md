@@ -7,6 +7,12 @@ release section header is exactly `## [X.Y.Z] - YYYY-MM-DD` (its body is the tex
 
 ## [Unreleased]
 
+### Fixed
+- `/process-review` : le verdict signé d'une gate **déjà consignée** n'est plus repassé en brouillon quand une revue
+  plus récente apparaît. La gate est fermée : ce que la revue a trouvé est dit à l'humain et traité à la gate
+  suivante (ou en dette). Avant, le verdict réécrit en brouillon contredisait la gate consignée, et Harry
+  redemandait une signature que plus rien ne permettait de poser.
+
 ## [0.10.2] - 2026-12-11
 
 Les livrables dans la langue du projet : un projet anglais reçoit des gabarits, des sections et des lignes de

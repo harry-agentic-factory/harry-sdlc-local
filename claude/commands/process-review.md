@@ -43,10 +43,21 @@ repo data.
 - Verdict = à côté de la revue : `review-<gate>-verdict.md`, ou `review-feature-verdict-<role>.md` pour la feature.
   - **Absent** ⇒ crée-le en `status: draft` (format ci-dessous).
   - **Présent en `draft`** ⇒ **reprise** : ne redemande **aucun** point déjà décidé, repars du premier non décidé.
-  - **Présent en `signed` mais la revue a une version plus récente** (revue ciblée) ⇒ repasse-le en `status: draft`,
-    `review_version` = la nouvelle version, déplace l'ancienne signature dans `## Signatures précédentes`, **garde**
-    toutes les décisions prises (un constat levé par la revue ciblée garde sa décision) et ne demande que les
-    **nouveaux** constats.
+  - **Présent en `signed` mais la revue a une version plus récente** (revue ciblée), **et sa gate n'est pas encore
+    consignée** ⇒ repasse-le en `status: draft`, `review_version` = la nouvelle version, déplace l'ancienne
+    signature dans `## Signatures précédentes`, **garde** toutes les décisions prises (un constat levé par la revue
+    ciblée garde sa décision) et ne demande que les **nouveaux** constats.
+  - **Présent en `signed` et sa gate est consignée** ⇒ la gate est **fermée** : ne touche plus au verdict, ni
+    brouillon, ni nouvelle décision, même si une revue plus récente existe. Consignée veut dire que la cible a passé
+    la gate : `sdlc get <STORY>` / `sdlc status <EPIC>` la montre au-delà de l'état source (une story qui n'est plus
+    en `spec_func` a passé la gate fonctionnelle), ou l'outil qui t'héberge te donne l'état des gates. Dis à
+    l'humain, en mots, ce que la revue plus récente a trouvé, et propose de le traiter à la **gate suivante** (ou en
+    dette). Rouvrir une gate consignée est une décision humaine, prise dans l'outil qui consigne : jamais en
+    réécrivant son verdict.
+
+    Pourquoi : la gate a été consignée sur ce verdict signé. Le repasser en brouillon après coup fait diverger
+    les deux lecteurs : l'outil qui consigne voit la gate passée, toi un verdict à reprendre. Tu redemandes alors
+    une signature que rien ne permet plus de poser, et l'humain reste bloqué.
 - Annonce la file **en phrase** (règle « Écrire pour un humain »), par exemple : « 11 constats à décider : 3 évidences
   que je te propose d'appliquer en lot, 4 majeurs et 4 mineurs ; aucun n'est encore décidé. »
 
