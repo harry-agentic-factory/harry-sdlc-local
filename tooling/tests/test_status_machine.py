@@ -93,7 +93,7 @@ def test_routed_return_after_a_spec_or_feature_gate():
 
 # --- rattrapage d'un fait deja survenu (`force_reason`) ---------------------------------------
 #
-# Ne s'est pas invente : le 2026-10-24, deux stories HIA-STATPERF tournaient EN PRODUCTION en
+# Ne s'est pas invente : le 2026-10-24, deux stories tournaient EN PRODUCTION en
 # affichant encore `implemented`, parce que leur deploiement avait eu lieu pour une raison
 # d'infra et que rien n'avait notifie la state-machine. Le board inventait du retard inexistant,
 # et ce retard a ete rapporte a l'humain comme un fait. Ces tests figent le compromis retenu :

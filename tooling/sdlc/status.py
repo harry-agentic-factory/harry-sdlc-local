@@ -75,7 +75,7 @@ DONE_STATES: frozenset[Status] = frozenset({Status.ACCEPTED, Status.DONE})
 # --- rattrapage d'un fait deja survenu (voir validate_transition(force_reason=...)) ---
 #
 # Le board doit pouvoir DECRIRE LA REALITE, meme quand la realite a saute une etape. Cas vecu
-# (2026-10-24, HIA-STATPERF) : deux stories tournaient EN PRODUCTION en affichant encore
+# (2026-10-24) : deux stories tournaient EN PRODUCTION en affichant encore
 # `implemented`, parce que le deploiement avait eu lieu pour une raison d'infra et que rien
 # n'avait notifie la state-machine. Le board inventait alors du retard qui n'existait pas, et
 # ce retard fictif a ete rapporte a l'humain comme un fait. Un tableau qui ne peut pas decrire

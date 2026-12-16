@@ -75,7 +75,7 @@ def _ignore_in_workspace(workspace: Path) -> str:
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="tracker", description=__doc__.splitlines()[0])
-    p.add_argument("--project", help="project prefix (e.g. HIA)")
+    p.add_argument("--project", help="project prefix (e.g. DEMO)")
     sub = p.add_subparsers(dest="cmd", required=True, metavar="<command>")
 
     s = sub.add_parser("init", help="create <workspace>/_tracker/config.json from the manifest tracker block")

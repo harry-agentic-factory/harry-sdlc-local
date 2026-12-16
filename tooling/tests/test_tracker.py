@@ -85,12 +85,12 @@ def test_only_a_card_to_fix_becomes_a_story(t):
     t.merge_pull([remote("c1", "AAA"), remote("c2", "BBB")])
     t.decide("BBB", "deferred", "after the release")
     with pytest.raises(ValueError):
-        t.link("BBB", "HIA-BUG-1")
+        t.link("BBB", "DEMO-BUG-1")
     t.decide("AAA", "other", "fix the read model instead")
-    c = t.link("AAA", "HIA-BUG-1", epic="HIA-BUG")
-    t.link("AAA", "HIA-BUG-2")
-    assert c["state"] == "planned" and t.cards["c1"]["stories"] == ["HIA-BUG-1", "HIA-BUG-2"]
-    assert [c["card"] for c in t.select(story="HIA-BUG-2")] == ["c1"]
+    c = t.link("AAA", "DEMO-BUG-1", epic="DEMO-BUG")
+    t.link("AAA", "DEMO-BUG-2")
+    assert c["state"] == "planned" and t.cards["c1"]["stories"] == ["DEMO-BUG-1", "DEMO-BUG-2"]
+    assert [c["card"] for c in t.select(story="DEMO-BUG-2")] == ["c1"]
 
 
 def planned(t, cid="c1", short="AAA", lst="L1", stories=("S1",)):
@@ -183,7 +183,7 @@ def env(tmp_path, monkeypatch):
 
 
 def run(capsys, *argv):
-    code = cli.main(["--project", "HIA", *argv])
+    code = cli.main(["--project", "DEMO", *argv])
     out, err = capsys.readouterr()
     return code, (json.loads(out) if out.strip().startswith(("{", "[")) else out), err
 
