@@ -169,8 +169,11 @@ claude/
                validate-spec-tech, validate-feature, process-review (gates : revue agent → verdict humain signé),
                implement, ticket, promote (fin d'épic : doc → main → redéploiement → TNR complète),
                run-story (le « mode auto » : enchaîne tout depuis l'état courant), sdlc (état en session)
+  commands/brain/  ask, discovery, questions, init, gaps, eval, ingest, note, update
+               (slash `/brain:<nom>` ; méthode dans le skill tech-brain)
   workflows/   run-ticket.js (gates) · run-ticket-full-auto.js (env d'intégration)
-  skills/      loop-engineering (mode op du run auto) · deploy-jenkins · recette · recette-ui (dont l'étape
+  skills/      tech-brain (construire et tenir le Brain d'un projet) · loop-engineering (mode op du run
+               auto) · deploy-jenkins · recette · recette-ui (dont l'étape
                « 2 bis. Comparaison à la maquette ») · agent-resilience (discipline agents longs)
   sdlc/        harry.md (persona)
 tooling/
@@ -324,6 +327,11 @@ Le Brain est un dépôt git (ou un sous-dossier d'un dépôt) ; git est sa seule
 au commit lu, hors `.claude/` et `hooks/` ; seul en-tête exigé : `category` (`usage`, `produit`, `archi`, `repo`,
 `config`, `cicd`, `recette`, `exploit`, `observ`). Rien n'est lu dans la copie de travail. Référence : [`docs/brain.md`](docs/brain.md).
 ```bash
+sdlc brain init      --out <dossier vide> [--repos a,b]            # squelette du gabarit v2
+sdlc brain convert   <fichiers|dossiers> --out <cache>             # documents → markdown, sans modèle
+sdlc brain score     --repo <brain> [--code <dir>] [--format json] # score de forme (deterministic-v1)
+sdlc brain judge     --repo <brain>                                # grille du juge (une invite par note)
+sdlc brain grade     --repo <brain> --judgments <f> [--answers <f>] [--citations <f>]
 sdlc brain normalize --repo <brain> [--map brain-map.yaml] [--base main] [--branch b] [--dry-run] [--report r.md]
 sdlc brain lint      --repo <brain> [--ref HEAD] [--strict] [--format json|text]   # CI : exit 1 = bloquant
 sdlc brain snapshot  --repo <brain> --ref <ref> --out <dir>    # notes exactes + manifest.json + links.json

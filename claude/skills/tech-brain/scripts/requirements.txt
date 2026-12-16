@@ -1,0 +1,6 @@
+# Optional readers for convert_sources.py (the engine itself needs none).
+#   Windows:      py -3 -m pip install --user -r requirements.txt
+#   macOS/Linux:  python3 -m pip install --user -r requirements.txt
+# Behind a corporate proxy, pip needs the company's package mirror (pip config set global.index-url <url>).
+markitdown[docx,pptx,xlsx]>=0.1,<0.2
+pdfplumber>=0.11,<0.12

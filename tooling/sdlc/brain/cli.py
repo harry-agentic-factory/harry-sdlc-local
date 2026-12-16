@@ -10,10 +10,17 @@ import argparse
 from dataclasses import dataclass
 from pathlib import Path
 
+from .evaluate import format_text as grade_text
+from .evaluate import grade, judge
+from .convert import convert as convert_docs
+from .convert import setup as setup_readers
 from .diff import diff_manifests, diff_refs, load_manifest
 from .history import history
+from .init import init
 from .lint import format_text, lint
 from .normalize import normalize, render_markdown
+from .score import format_text as score_text
+from .score import score
 from .snapshot import snapshot
 
 
@@ -39,7 +46,7 @@ def _map(p: argparse.ArgumentParser) -> None:
 
 
 def add_parser(sub) -> argparse.ArgumentParser:
-    b = sub.add_parser("brain", help="brain (git knowledge repo): normalize, lint, snapshot, diff, history",
+    b = sub.add_parser("brain", help="brain (git knowledge repo): init, convert, normalize, lint, score, judge, grade, snapshot, diff, history",
                        description="Read a brain at a git commit; propose category headers on a new branch.")
     bs = b.add_subparsers(dest="braincmd", required=True, metavar="<brain-cmd>")
 
@@ -55,6 +62,37 @@ def add_parser(sub) -> argparse.ArgumentParser:
     a.add_argument("--ref", default=None, help="ref to lint (default: HEAD)")
     a.add_argument("--strict", action="store_true", help="broken links become errors")
     a.add_argument("--format", choices=["json", "text"], default="json", help="output format")
+
+    a = bs.add_parser("score", help="deterministic quality score of the notes of a commit (template v2, no model)")
+    _common(a); _exclude(a); _map(a)
+    a.add_argument("--ref", default=None, help="ref to score (default: HEAD)")
+    a.add_argument("--code", action="append", default=[], metavar="DIR",
+                   help="code folder to check cited files against (repeatable)")
+    a.add_argument("--format", choices=["json", "text"], default="json", help="output format")
+
+    a = bs.add_parser("convert", help="documents to markdown without a model; installs its readers on first use")
+    a.set_defaults(_convert_parser=a)
+    a.add_argument("--setup", action="store_true", help="only install or refresh the document readers")
+    a.add_argument("--no-setup", action="store_true", help="never install: built-in readers only")
+    a.add_argument("args", nargs=argparse.REMAINDER,
+                   help="passed to convert_sources.py: <files or folders> --out <cache> [--force] [--via-pdf] | --check")
+
+    a = bs.add_parser("judge", help="what the judge (Claude, /brain:eval) must grade: rubric and one prompt per note")
+    _common(a); _exclude(a); _map(a)
+    a.add_argument("--ref", default=None, help="ref (default: HEAD)")
+
+    a = bs.add_parser("grade", help="relevance, correctness and fidelity scores from the judge's verdicts (no model)")
+    _common(a); _exclude(a); _map(a)
+    a.add_argument("--ref", default=None, help="ref (default: HEAD)")
+    a.add_argument("--judgments", default=None, metavar="JSON", help="{note path: {questions: [{id, state, evidence}]}}")
+    a.add_argument("--answers", default=None, metavar="JSON", help="[{id, status, cause}] for the reference questions")
+    a.add_argument("--citations", default=None, metavar="JSON", help="[{note, file, claim, supported}] sample of checked claims")
+    a.add_argument("--code", action="append", default=[], metavar="DIR", help="code folder to check files against (repeatable)")
+    a.add_argument("--format", choices=["json", "text"], default="json", help="output format")
+
+    a = bs.add_parser("init", help="write the skeleton of a v2 brain in a new folder (must be empty)")
+    a.add_argument("--out", required=True, help="output folder (created; must be empty)")
+    a.add_argument("--repos", default="", help="comma separated code repos: one per-repo note each")
 
     a = bs.add_parser("snapshot", help="write the exact notes of a commit + manifest.json + links.json")
     _common(a); _map(a); _exclude(a)
@@ -81,6 +119,26 @@ def dispatch(args: argparse.Namespace) -> CommandResult:
         res = lint(args.repo, args.ref, excludes=args.exclude, map_path=args.map, strict=args.strict)
         code = res.pop("exit")
         return CommandResult(res, code, format_text(res) if args.format == "text" else None)
+    if cmd == "score":
+        res = score(args.repo, args.ref, code=args.code, excludes=args.exclude, map_path=args.map)
+        return CommandResult(res, 0, score_text(res) if args.format == "text" else None)
+    if cmd == "convert":
+        if args.setup:
+            res = setup_readers()
+            return CommandResult(res, 0 if res["status"] in ("ready", "installed") else 1)
+        rest = [a for a in args.args if a != "--"]
+        if not rest:
+            args._convert_parser.error("give <files or folders> --out <cache>, or --check")
+        res = convert_docs(rest, no_setup=args.no_setup)
+        return CommandResult(res, res.pop("exit"))
+    if cmd == "judge":
+        return CommandResult(judge(args.repo, args.ref, excludes=args.exclude, map_path=args.map))
+    if cmd == "grade":
+        res = grade(args.repo, args.ref, judgments=args.judgments, answers=args.answers, citations=args.citations,
+                    code=args.code, excludes=args.exclude, map_path=args.map)
+        return CommandResult(res, 0, grade_text(res) if args.format == "text" else None)
+    if cmd == "init":
+        return CommandResult(init(args.out, args.repos.split(",")))
     if cmd == "snapshot":
         return CommandResult(snapshot(args.repo, args.ref, args.out, excludes=args.exclude, map_path=args.map))
     if cmd == "normalize":
