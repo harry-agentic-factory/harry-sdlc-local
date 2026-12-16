@@ -88,7 +88,7 @@ _DECISION_ALIASES = {
 }
 _SEVERITY_BY_LETTER = {"B": "high", "M": "medium", "m": "low", "S": "low", "H": "medium"}
 ENGINE_AGENTS = frozenset({"harry-archi", "reviewer", "deployer", "recetteur", "fixer", "demo", "e2e-author",
-                           "nonreg-runner", "investigator"})
+                           "nonreg-runner", "investigator", "thread-keeper"})
 _AGENT_IDENTITIES = ENGINE_AGENTS | {"harry", "claude", "agent", "ai", "bot", "auto", "system", "orchestrator"}
 
 _FINDING_ROW = re.compile(r"^\|\s*([BMmS]\d+)\s*\|", re.M)
