@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+         http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-3.8.xsd">
+
+    <!-- ================================================================
+         Carries the Spring Batch metadata from the 5.0 layout to the 6.0 one.
+
+         Measured by diffing schema-postgresql.sql between spring-batch-core
+         5.2.6 and 6.1.1: apart from whitespace, ONE line differs - the job
+         instance sequence is renamed BATCH_JOB_SEQ -> BATCH_JOB_INSTANCE_SEQ.
+         No table, column, constraint or index changes, and no data is touched.
+
+         Unlike the 5.0 one, the migration script Spring ships for 6.0 is
+         correct, and this changelog is that script, split by platform because
+         H2 cannot rename a sequence
+         (https://github.com/h2database/h2database/issues/417). The H2 branch
+         creates the new sequence seeded from the NEXT VALUE of the old one and
+         drops it - so the value carries, which is the only thing that can go
+         wrong here: a seed off by one hands out a job_instance_id that already
+         exists.
+
+         The split is the reason this file is not a single portable changeset.
+         Both branches must exist, because the same changelog replays on the
+         in-memory database of the test slices - which is what makes every
+         build re-prove the migration instead of trusting it.
+
+         REVERSIBLE: both branches carry their rollback. On H2 the round trip is
+         value-preserving but not value-identical - each recreation starts the
+         sequence at the other's next value, so a sequence taken back and forth
+         advances. It never goes backwards, which is the property that matters.
+         ================================================================ -->
+
+    <changeSet id="030-01-rename-job-instance-sequence" author="hia" dbms="postgresql">
+        <preConditions onFail="MARK_RAN"
+                       onFailMessage="batch_job_seq is absent: either 6.0 has already been applied, or the schema was created directly in the 6.0 layout. Nothing to do.">
+            <sequenceExists sequenceName="batch_job_seq"/>
+        </preConditions>
+        <sql>ALTER SEQUENCE batch_job_seq RENAME TO batch_job_instance_seq;</sql>
+        <rollback>ALTER SEQUENCE batch_job_instance_seq RENAME TO batch_job_seq;</rollback>
+    </changeSet>
+
+    <changeSet id="030-02-rename-job-instance-sequence-h2" author="hia" dbms="h2">
+        <preConditions onFail="MARK_RAN"
+                       onFailMessage="BATCH_JOB_SEQ is absent: either 6.0 has already been applied, or the schema was created directly in the 6.0 layout. Nothing to do.">
+            <sequenceExists sequenceName="BATCH_JOB_SEQ"/>
+        </preConditions>
+        <sql>CREATE SEQUENCE BATCH_JOB_INSTANCE_SEQ START WITH (NEXT VALUE FOR BATCH_JOB_SEQ);</sql>
+        <sql>DROP SEQUENCE BATCH_JOB_SEQ;</sql>
+        <rollback>
+            <sql>CREATE SEQUENCE BATCH_JOB_SEQ START WITH (NEXT VALUE FOR BATCH_JOB_INSTANCE_SEQ);</sql>
+            <sql>DROP SEQUENCE BATCH_JOB_INSTANCE_SEQ;</sql>
+        </rollback>
+    </changeSet>
+
+</databaseChangeLog>
