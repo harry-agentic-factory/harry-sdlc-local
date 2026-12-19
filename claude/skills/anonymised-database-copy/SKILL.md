@@ -115,8 +115,14 @@ chemin. Ce qui n'est pas dans l'arbre ne peut pas être commité par mégarde.
 - **Répéter sur la bonne majeure.** Mesurer la version du serveur réel et lancer la base jetable sur la
   même. Une migration prouvée sur une majeure postérieure est prouvée sur **cette** majeure.
 
-## Implémentation de référence
+## Forme d'implémentation
 
-`back-tenant`, `local-stack/cutover-rehearsal/` : `hia_db.py` (plomberie d'identifiants),
-`dump.py` (dump en lecture seule), `anonymise-emails.sql` (énumération + pseudonyme),
-`make-anonymised-copy.sh` (l'enchaînement complet, sortie conditionnée par le contrôle de fuite).
+Quatre pièces, et la séparation compte : la **carte des environnements** (contextes, namespaces, noms
+de secrets) est **propre au projet** et vit dans son dépôt, jamais ici.
+
+| Pièce | Rôle |
+|---|---|
+| module de connexion | résout les identifiants et les passe par l'environnement du fils ; **spécifique au projet** |
+| script de dump | `pg_dump` en lecture seule vers un emplacement hors dépôt |
+| SQL d'anonymisation | énumère `information_schema`, applique le pseudonyme |
+| script d'enchaînement | dump → base jetable → anonymisation → contrôle de fuite → re-dump, **sortie conditionnée** |

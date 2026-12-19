@@ -1,7 +1,7 @@
 -- Reconstitutes the Spring Batch 4.3 layout (as changelog 019 creates it) and seeds an
 -- HISTORY in it, so the 5.0 migration can be proven to carry data rather than to run.
 --
--- The seeded rows deliberately mirror what back-tenant really writes (taskId String
+-- The seeded rows deliberately mirror the shape a real service writes (taskId String
 -- identifying, clientId Long, author String) PLUS a DOUBLE row to exercise the third
 -- branch, and keep a known value per row so the assertions can be exact.
 

@@ -29,7 +29,7 @@ WHERE table_schema = 'public' AND table_name LIKE 'batch\_%'
 GROUP BY table_name ORDER BY table_name;
 ```
 
-Ce que la différence donne est la liste **exacte** du transitoire. Exemple mesuré sur back-tenant
+Ce que la différence donne est la liste **exacte** du transitoire. Exemple mesuré sur un service réel
 (4.3 → 6.1.1, décembre 2026) : **une seule colonne**,
 `batch_job_execution.job_configuration_location`. Les six colonnes du vieux modèle de paramètres
 (`type_cd`, `key_name`, `string_val`, `date_val`, `long_val`, `double_val`) étaient déjà supprimées par
