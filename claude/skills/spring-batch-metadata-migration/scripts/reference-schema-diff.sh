@@ -45,18 +45,34 @@ done
 echo "=== schema-$PLATFORM.sql : $FROM -> $TO ==="
 diff -u "$FROM_SQL" "$TO_SQL" || true
 
-MINOR=${TO%.*}          # 5.0.2 -> 5.0
-OFFICIAL="$WORK/to/org/springframework/batch/core/migration/$MINOR/migration-$PLATFORM.sql"
+# A migration script is filed under the minor that INTRODUCED the change, not under the version
+# being fetched: 6.1.1 ships migration/6.0/, and nothing under migration/6.1/. Looking only at the
+# target's own minor reports "no script shipped" for a script that is right there -- measured.
+MIGRATION_DIR="$WORK/to/org/springframework/batch/core/migration"
 echo
-if [ -f "$OFFICIAL" ]; then
-  echo "=== migration/$MINOR/migration-$PLATFORM.sql, as shipped ==="
-  cat "$OFFICIAL"
-  echo
-  echo "--- read this before running it ---"
-  echo "A DROP COLUMN on a typed value column loses that column's data."
-  echo "A RENAME of TYPE_CD to PARAMETER_TYPE does NOT convert its values, and 5.x resolves"
-  echo "that column with Class.forName, so 'LONG' throws on the next read of the history."
+FOUND=0
+if [ -d "$MIGRATION_DIR" ]; then
+  for dir in $(ls "$MIGRATION_DIR" 2>/dev/null | sort -V); do
+    # Only the steps strictly after the source version are owed.
+    [ "$(printf '%s\n%s\n' "$FROM" "$dir" | sort -V | head -1)" = "$dir" ] && continue
+    script="$MIGRATION_DIR/$dir/migration-$PLATFORM.sql"
+    [ -f "$script" ] || continue
+    FOUND=1
+    echo "=== migration/$dir/migration-$PLATFORM.sql, as shipped ==="
+    cat "$script"
+    echo
+  done
+fi
+
+if [ "$FOUND" = 1 ]; then
+  echo "--- read these before running them ---"
+  echo "5.0: a DROP COLUMN on a typed value column loses that column's data, and the RENAME of"
+  echo "     TYPE_CD to PARAMETER_TYPE does NOT convert its values -- 5.x resolves that column with"
+  echo "     Class.forName, so 'LONG' throws on the next read of the history."
+  echo "6.0: correct and safe, but it only renames a sequence. It does NOT address the change that"
+  echo "     actually breaks a 6.x upgrade: DefaultBatchConfiguration defaults to an in-memory"
+  echo "     ResourcelessJobRepository, so nothing is written to these tables at all."
 else
-  echo "=== no migration/$MINOR/migration-$PLATFORM.sql in the jar ==="
+  echo "=== no migration script for $PLATFORM between $FROM and $TO in the jar ==="
   echo "The structural change is yours to write, and so is the data migration either way."
 fi

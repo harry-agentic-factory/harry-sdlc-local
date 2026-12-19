@@ -1,9 +1,24 @@
 ---
 name: spring-batch-metadata-migration
-description: Migrating the Spring Batch BATCH_* metadata tables (4.3 → 5.x) while KEEPING the existing history, and understanding how job parameters are persisted. Load this whenever a Spring Boot 2 → 3 migration touches Spring Batch, whenever someone proposes to drop and recreate the batch tables, or whenever a job parameter is read back wrong, missing or throws after an upgrade. Covers the parameter persistence model (PARAMETER_TYPE is a fully qualified class name), the data loss built into Spring's own migration scripts, the Liquibase in-place migration pattern, and how to prove the migration on a seeded history rather than on an empty table.
+description: Migrating Spring Batch across major versions (4.3 → 5.x → 6.x) while KEEPING the existing history, and understanding how job parameters are persisted. Load this whenever a Spring Boot 2 → 3 or 3 → 4 migration touches Spring Batch, whenever someone proposes to drop and recreate the batch tables, whenever a job parameter is read back wrong, missing or throws after an upgrade, and whenever the BATCH_* tables are suddenly EMPTY or job executions restart at id 1 after moving to Batch 6 (DefaultBatchConfiguration silently defaults to an in-memory ResourcelessJobRepository there). Covers the parameter persistence model (PARAMETER_TYPE is a fully qualified class name), the data loss built into Spring's own 5.0 migration scripts, the BATCH_JOB_SEQ rename of 6.0, the Liquibase in-place migration pattern, how to prove the migration on a seeded history rather than on an empty table, and — once the cutover has settled — how to drop the transitional model the reversible migration deliberately left behind.
 ---
 
 # Spring Batch metadata: parameter persistence and model migration
+
+## Which upgrade are you on?
+
+| From → to | What it costs |
+|---|---|
+| **4.3 → 5.x** (Boot 2 → 3) | the hard one: every parameter row is rewritten, and Spring's own script destroys data. The whole page below. |
+| **5.x → 6.x** (Boot 3 → 4) | one sequence renamed — **and a silent runtime flip that stops the metadata being written at all**. Read `references/4.3-to-6.x.md` §1 **first**. |
+| **4.3 → 6.x** in one deployment | both, in that order, in two separate changelogs. `references/4.3-to-6.x.md` is the whole procedure. |
+
+> **If you are going to 6.x, start there.** `DefaultBatchConfiguration#jobRepository()` returns a
+> `JdbcJobRepositoryFactoryBean` in 5.x and `new ResourcelessJobRepository()` in 6.x — in-memory,
+> single instance, explicitly not thread-safe. Nothing throws; the `BATCH_*` tables simply stay
+> empty, execution ids restart at 1 in every process, and restartability and deduplication are gone.
+> Measured on a real upgrade: 53 integration classes red, one cause. Migrating the schema perfectly
+> and then writing nothing into it is the worst outcome of this upgrade, and it is the default one.
 
 ## The one thing to know
 
@@ -231,6 +246,7 @@ The metadata is only half of it. `references/code-changes-4-to-5.md` covers
 | File | Does |
 |---|---|
 | `assets/changelog-batch-4.3-to-5.0.xml` | the migration itself: 11 Liquibase changesets, each with its rollback, data conversion included, halt on the unconvertible case |
+| `assets/changelog-batch-5.0-to-6.0.xml` | the 5.0 → 6.0 step: the `BATCH_JOB_SEQ` → `BATCH_JOB_INSTANCE_SEQ` rename, split PostgreSQL / H2 because H2 cannot rename a sequence, both branches reversible |
 | `scripts/reference-schema-diff.sh` | ground truth from the jars: `./reference-schema-diff.sh 4.3.4 5.0.2 postgresql` prints the schema diff **and** the official migration script |
 | `scripts/seed-4.3-history.sql` | a 4.3 layout with a seeded history covering every legacy type, with known values — so the migration is proven on data, not on an empty table |
 | `scripts/verify-5.0-migration.py` | 14 named assertions on the migrated result; the exit code is the verdict |
@@ -248,3 +264,12 @@ container name, database, network and changelog are all overridable by environme
 - `references/liquibase-changelog.md` — the migration pattern and its rollback, annotated,
   with the measurement traps worth inheriting.
 - `references/code-changes-4-to-5.md` — the API changes that accompany the schema change.
+- `references/4.3-to-6.x.md` — **the 6.x page**: the silent `JobRepository` flip and how to assert it
+  is fixed, the measured 5 → 6 schema delta and the official scripts per platform, the 6.x package
+  moves and the two APIs that fail at runtime rather than at compile time, and the order the two
+  changelogs ship in.
+- `references/finalise-drop-transitional-model.md` — **after** the cutover has settled: how to
+  inventory what the reversible migration deliberately left behind, prove nothing reads it (with a
+  positive control), and drop it in one deliberately irreversible, idempotent changeset. Carries the
+  measured `MARK_RAN` trap: Liquibase generates the rollback of a changeset that did nothing, which
+  kills the rollback one step later on an innocent changeset.
