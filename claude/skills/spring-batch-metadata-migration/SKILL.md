@@ -1,6 +1,6 @@
 ---
 name: spring-batch-metadata-migration
-description: Migrating Spring Batch across major versions (4.3 → 5.x → 6.x) while KEEPING the existing history, and understanding how job parameters are persisted. Load this whenever a Spring Boot 2 → 3 or 3 → 4 migration touches Spring Batch, whenever someone proposes to drop and recreate the batch tables, whenever a job parameter is read back wrong, missing or throws after an upgrade, and whenever the BATCH_* tables are suddenly EMPTY or job executions restart at id 1 after moving to Batch 6 (DefaultBatchConfiguration silently defaults to an in-memory ResourcelessJobRepository there). Covers the parameter persistence model (PARAMETER_TYPE is a fully qualified class name), the data loss built into Spring's own 5.0 migration scripts, the BATCH_JOB_SEQ rename of 6.0, the Liquibase in-place migration pattern, and how to prove the migration on a seeded history rather than on an empty table.
+description: Migrating Spring Batch across major versions (4.3 → 5.x → 6.x) while KEEPING the existing history, and understanding how job parameters are persisted. Load this whenever a Spring Boot 2 → 3 or 3 → 4 migration touches Spring Batch, whenever someone proposes to drop and recreate the batch tables, whenever a job parameter is read back wrong, missing or throws after an upgrade, and whenever the BATCH_* tables are suddenly EMPTY or job executions restart at id 1 after moving to Batch 6 (DefaultBatchConfiguration silently defaults to an in-memory ResourcelessJobRepository there). Covers the parameter persistence model (PARAMETER_TYPE is a fully qualified class name), the data loss built into Spring's own 5.0 migration scripts, the BATCH_JOB_SEQ rename of 6.0, the Liquibase in-place migration pattern, how to prove the migration on a seeded history rather than on an empty table, and — once the cutover has settled — how to drop the transitional model the reversible migration deliberately left behind.
 ---
 
 # Spring Batch metadata: parameter persistence and model migration
@@ -268,3 +268,8 @@ container name, database, network and changelog are all overridable by environme
   is fixed, the measured 5 → 6 schema delta and the official scripts per platform, the 6.x package
   moves and the two APIs that fail at runtime rather than at compile time, and the order the two
   changelogs ship in.
+- `references/finalise-drop-transitional-model.md` — **after** the cutover has settled: how to
+  inventory what the reversible migration deliberately left behind, prove nothing reads it (with a
+  positive control), and drop it in one deliberately irreversible, idempotent changeset. Carries the
+  measured `MARK_RAN` trap: Liquibase generates the rollback of a changeset that did nothing, which
+  kills the rollback one step later on an innocent changeset.
