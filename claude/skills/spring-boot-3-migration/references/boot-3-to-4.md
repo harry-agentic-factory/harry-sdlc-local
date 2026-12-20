@@ -309,6 +309,60 @@ If the second number is non-zero and the first does not reflect it, the suite di
 
 ---
 
+## 13. The migration may already exist on the trunk — twice
+
+A migration branch lives for weeks. While it does, somebody else can migrate the same module on the
+trunk, and nothing tells either of you.
+
+Measured: a branch was ready to merge with its gate green when the trunk turned out to carry a
+**second, more advanced** migration of the same module — a later Boot minor, a new CI, a fix for an
+auto-configuration that had silently stopped running. Merging the branch would have **reverted** all of
+it, and the merge conflicts looked like ordinary text conflicts, not like that.
+
+Before merging any long-lived migration branch:
+
+```bash
+git fetch origin
+git log --oneline HEAD..origin/main          # what landed on the trunk meanwhile
+git diff --stat HEAD origin/main             # what your branch would actually change
+```
+
+If the trunk has migrated too, **close your branch and port the difference on top of the trunk**. The
+difference is usually small and it is the only part worth arguing about. A branch that reverts work is
+worse than no branch.
+
+And the corollary, which is the rule everything else in this file serves:
+
+> **The gate must run on the MERGED trunk, not on the branch that produced it.** A branch gate proves a
+> tree nobody will deploy. Re-run it after the merge; the same goes for whatever bench or e2e corpus
+> stands behind it — rebuild its images from the trunk.
+
+---
+
+## 14. A seed changelog added during a migration can collide where production never looks
+
+A migration is a good moment to put seed data under version control — the settings a fresh database
+needs and that production holds only because somebody typed them once. The changeset carries a
+precondition so it marks itself ran on databases that already have the rows.
+
+That precondition is exactly what hides the collision. Production skips the changeset, so nothing
+surfaces there; a test-context changelog that already claims the same identifier block is only ever
+applied to throwaway databases, and if the integration tests are not running (§12) nobody ever sees
+the primary-key violation. Here, both conditions held at once:
+
+```
+Migration failed for changeset 024_seed_platform_default_settings::024-01
+  Reason: Unique index or primary key violation: PUBLIC.PK_SETTING ... id 9101
+```
+
+Every `@SpringBootTest` in the module failed to load its context, from one line in one changelog.
+
+- Check a new data changeset's identifiers against **every** changelog, test contexts included.
+- When they clash, move the **test fixture**, never the changeset production already recorded — its
+  checksum is stored, and editing it fails the next startup with `ValidationFailedException`.
+
+---
+
 ## Order that worked
 
 1. Pin a **published** parent; fix the group id. Nothing else can be trusted before this.
@@ -317,6 +371,7 @@ If the second number is non-zero and the first does not reflect it, the suite di
 4. Run the suite and read the **first** `Caused by:`, not the last: context-load failures cascade into
    hundreds of identical errors from one root.
 5. Check the integration tests actually ran (§12).
+6. Check the trunk has not migrated without you (§13), then re-run the gate **on the merge**.
 
 ## And the rule the whole exercise keeps writing
 
