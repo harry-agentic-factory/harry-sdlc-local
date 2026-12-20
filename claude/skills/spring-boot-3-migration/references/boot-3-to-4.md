@@ -253,7 +253,38 @@ PreconditionViolationException: classpath resource name must not be blank after 
 It fails at **discovery**, so the suite errors as a whole and no scenario runs — a red that looks like a
 broken step definition. Move the `.feature` files into a named directory and select that.
 
-## 11. The trap that makes the whole migration look finished — read this one twice
+## 11. Replacing an injected `ObjectMapper` silently drops the starter's configuration
+
+§3 tells you to keep a private Jackson 2 mapper for the feign codec. Doing it naively costs a
+production incident:
+
+```java
+// Looks equivalent. Is not.
+private static final ObjectMapper FEIGN_WIRE_MAPPER = new ObjectMapper().findAndRegisterModules();
+```
+
+The mapper you were injecting came **configured by the starter** — typically with
+`FAIL_ON_UNKNOWN_PROPERTIES` disabled. A bare `new ObjectMapper()` reinstates Jackson's strict
+defaults, and the first inter-service field added by anybody breaks every call:
+
+```
+UnrecognizedPropertyException: Unrecognized field "conventionsPoolSize" … not marked as ignorable
+```
+
+on a contract nobody changed. Copy the **settings** with the pattern, not just the pattern:
+
+```java
+new ObjectMapper()
+        .findAndRegisterModules()
+        .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+        .enable(DeserializationFeature.ACCEPT_SINGLE_VALUE_AS_ARRAY)
+        .disable(DeserializationFeature.ADJUST_DATES_TO_CONTEXT_TIME_ZONE);
+```
+
+**No test caught it**: the suite mocks the client that uses this mapper. Only the deployed stack showed
+it — see the next section, and the companion rule below it.
+
+## 12. The trap that makes the whole migration look finished — read this one twice
 
 A module carried a workaround unbinding the failsafe execution whose id is `default`, because two
 executions were inherited and the integration tests ran twice.
@@ -285,7 +316,21 @@ If the second number is non-zero and the first does not reflect it, the suite di
 3. Compile test sources — `@MockBean` is usually the bulk, and it is mechanical.
 4. Run the suite and read the **first** `Caused by:`, not the last: context-load failures cascade into
    hundreds of identical errors from one root.
-5. Check the integration tests actually ran (§11).
+5. Check the integration tests actually ran (§12).
+
+## And the rule the whole exercise keeps writing
+
+**A green gate is not a running service.** Twice in one migration the suite passed and the container
+did not:
+
+| What the suite said | What the stack did |
+|---|---|
+| 59 tests green | the jar died at startup — `ClassNotFoundException` from a stale transitive library (§8) |
+| 90 + 141 tests green | every inter-service write answered 500 — a mapper that lost its configuration (§11) |
+
+Both are invisible to a suite that mocks its collaborators and never boots a real context. So the last
+step of a major migration is never `mvn verify`: it is **start the thing and drive one real call
+through it**. Budget for it; it is where the remaining defects live.
 
 Measured cost on a mid-sized service: **11 distinct causes, 3 main files, 36 test files, 90 unit tests and
 141 integration tests green**. On the two smaller services: **the pom only** — plus, for the one carrying a Cucumber suite, its
