@@ -1,6 +1,6 @@
 ---
 name: spring-boot-3-migration
-description: Migrating a Spring Boot 2 application or SDK to Spring Boot 3 (Java 17, Spring 6, Spring Security 6, Jakarta EE). Load this when a build breaks after bumping the parent, when planning such an upgrade, when javax imports or WebSecurityConfigurerAdapter or springfox or a Keycloak Spring adapter must go, when a starter's auto-configuration stops being picked up, or when an application that CONSUMES a migrated starter no longer compiles. Covers what OpenRewrite does for you, the residue it leaves, the order to attack it in, and the traps that fail at runtime rather than at compile time.
+description: Migrating a Spring Boot application or SDK ACROSS MAJOR VERSIONS — 2 → 3 (Java 17, Spring 6, Spring Security 6, Jakarta EE) and 3 → 4 (Java 25, Spring 7, Jackson 3, Hibernate 7, split auto-configuration modules). Load this when a build breaks after bumping the parent, when planning such an upgrade, when javax imports or WebSecurityConfigurerAdapter or springfox or a Keycloak Spring adapter must go, when a starter's auto-configuration stops being picked up, when `@MockBean` or `com.fasterxml.jackson` or `spring.mvc.pathmatch` stops compiling or binding, when a schema is suddenly never created, or when an application that CONSUMES a migrated starter no longer compiles. Covers what OpenRewrite does for you, the residue it leaves, the order to attack it in, and the traps that fail at runtime — or silently stop running tests — rather than at compile time.
 ---
 
 # Spring Boot 2 → 3
@@ -217,6 +217,11 @@ Minimum worth having before starting:
 
 ## References
 
+- `references/boot-3-to-4.md` — **the NEXT major step: 3 → 4** (Java 25, Spring 7, Jackson 3,
+  Hibernate 7, H2 2.x). Read it before bumping to Boot 4: the auto-configurations moved out of
+  `spring-boot-autoconfigure` into one module per technology, Jackson changed root package,
+  `@MockBean` is gone — and a stale failsafe workaround can leave `verify` green with **zero**
+  integration tests run.
 - `references/openrewrite-recipes.md` — what the recipes cover, how to read their diff, what they miss.
 - `references/jakarta-and-dependencies.md` — which `javax` packages move and which must NOT be touched,
   the artifact swaps, the version pins to delete.
