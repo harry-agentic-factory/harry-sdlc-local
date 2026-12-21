@@ -23,6 +23,7 @@ from . import gitio
 from .gitio import BrainError
 from .grade import (JUDGE_SYSTEM, QuestionGrade, aggregate, judge_prompt, make_note_grade,
                     parse_judge_json)
+from .brain_lang import note_lang, question_text
 from .grading import deterministic_grades
 from .notes import collect, read_blobs
 from .quality import expected_specs
@@ -46,8 +47,10 @@ def judge(repo: str | Path, ref: str | None = None, *, excludes: Iterable[str] =
     notes = []
     for spec in expected_specs(texts):
         text = texts.get(spec.path)
+        code = note_lang(text) if text is not None else "fr"
         notes.append({"path": spec.path, "required": spec.required, "absent": text is None,
-                      "questions": [{"id": q.id, "text": q.text, "required": q.required} for q in spec.questions],
+                      "questions": [{"id": q.id, "text": question_text(q, code), "required": q.required}
+                                    for q in spec.questions],
                       "prompt": None if text is None else judge_prompt(spec, text)})
     return {"commit": commit, "system": JUDGE_SYSTEM,
             "format": {"<note path>": {"questions": [{"id": "<id>", "state": "answered|partial|missing",

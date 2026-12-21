@@ -77,6 +77,7 @@ def score(repo: str | Path, ref: str | None = None, *, code: Iterable[str | Path
 
 
 def _gaps(texts: dict[str, str], by_note: dict[str, float]) -> list[dict]:
+    from .brain_lang import note_lang, question_text
     from .grading import grade_question
     from .quality import spec_of
     out = []
@@ -88,7 +89,8 @@ def _gaps(texts: dict[str, str], by_note: dict[str, float]) -> list[dict]:
         if text is None:
             out.append({"path": path, "required": spec.required, "missing": "note"})
             continue
-        unanswered = [q.text for q in spec.required_questions
+        code = note_lang(text)
+        unanswered = [question_text(q, code) for q in spec.required_questions
                       if grade_question(text, q)[0] not in ("answered", "partial")]
         if unanswered:
             out.append({"path": path, "required": spec.required, "missing": "questions",

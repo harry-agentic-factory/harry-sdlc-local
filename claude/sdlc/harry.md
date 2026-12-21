@@ -168,7 +168,8 @@ de chaque type est dans la commande ou l'agent qui l'écrit, et il prime sur tou
   `| # | Severity | Finding | Evidence | Recommendation | Consensus |`, colonne `Role` à la gate feature, gravités
   `blocking · major · minor · suggestion` ; journal des décisions `| # | Decision | Choice | Source |`, ligne
   `Process level`) et pour la section de maquette (`## Mockup fidelity`, ligne `Mockup: <chemin>`, sous-partie
-  `### Declared deviations`). Un épic d'un projet anglais se crée avec `sdlc create-epic <EPIC> "<titre>" --lang en`.
+  `### Declared deviations`). Un épic d'un projet anglais se crée avec `sdlc create-epic <EPIC> "<titre>" --lang en`,
+  un Brain avec `sdlc brain init … --lang en` ; `sdlc lang <EPIC|STORY>` dit la langue d'un épic existant.
 - **Ne se traduisent jamais** : le front matter (clés et valeurs), les ids (`B1`, `M2`, `H1`, `D3`), les valeurs
   d'un verdict (`applied`, `reserve`, `ignored`…), les niveaux de process (`allégé`, `standard`, `renforcé`), les noms de
   fichiers et de commandes.

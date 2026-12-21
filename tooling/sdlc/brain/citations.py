@@ -19,6 +19,8 @@ from .template import OPEN_QUESTIONS_SECTION
 _BACKTICK = re.compile(r"`([^`\s]{2,200})`")
 #: The open question that lists the cited files the build could not find (read back by the quality score).
 MISSING_CITATIONS_LABEL = "Fichiers cités introuvables dans les dépôts lus"
+#: The same open question in every language the Brain is written in (as the platform writes it).
+MISSING_CITATIONS_LABELS = (MISSING_CITATIONS_LABEL, "Cited files not found in the repos read")
 _LINE_SUFFIX = re.compile(r"(?::\d+(?:-\d+)?|#L\d+(?:-L?\d+)?)$")
 _EXT = re.compile(r"\.[A-Za-z0-9]{1,8}$")
 #: Files that are paths without a slash nor an extension.

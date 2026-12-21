@@ -342,7 +342,7 @@ Le Brain est un dépôt git (ou un sous-dossier d'un dépôt) ; git est sa seule
 au commit lu, hors `.claude/` et `hooks/` ; seul en-tête exigé : `category` (`usage`, `produit`, `archi`, `repo`,
 `config`, `cicd`, `recette`, `exploit`, `observ`). Rien n'est lu dans la copie de travail. Référence : [`docs/brain.md`](docs/brain.md).
 ```bash
-sdlc brain init      --out <dossier vide> [--repos a,b]            # squelette du gabarit v2
+sdlc brain init      --out <dossier vide> [--repos a,b] [--lang en] # squelette du gabarit v2, langue du projet
 sdlc brain convert   <fichiers|dossiers> --out <cache>             # documents → markdown, sans modèle
 sdlc brain score     --repo <brain> [--code <dir>] [--format json] # score de forme (deterministic-v1)
 sdlc brain judge     --repo <brain>                                # grille du juge (une invite par note)

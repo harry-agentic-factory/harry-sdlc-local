@@ -94,6 +94,8 @@ def add_parser(sub) -> argparse.ArgumentParser:
     a = bs.add_parser("init", help="write the skeleton of a v2 brain in a new folder (must be empty)")
     a.add_argument("--out", required=True, help="output folder (created; must be empty)")
     a.add_argument("--repos", default="", help="comma separated code repos: one per-repo note each")
+    a.add_argument("--lang", default="fr", choices=("fr", "en"),
+                   help="the project's language: titles, questions and sections of the skeleton (default: fr)")
 
     a = bs.add_parser("snapshot", help="write the exact notes of a commit + manifest.json + links.json")
     _common(a); _map(a); _exclude(a)
@@ -144,7 +146,7 @@ def dispatch(args: argparse.Namespace) -> CommandResult:
                     code=args.code, excludes=args.exclude, map_path=args.map)
         return CommandResult(res, 0, grade_text(res) if args.format == "text" else None)
     if cmd == "init":
-        return CommandResult(init(args.out, args.repos.split(",")))
+        return CommandResult(init(args.out, args.repos.split(","), args.lang))
     if cmd == "snapshot":
         return CommandResult(snapshot(args.repo, args.ref, args.out, excludes=args.exclude, map_path=args.map))
     if cmd == "normalize":

@@ -29,6 +29,10 @@ PLACEHOLDERS: Final = (
     "lorem ipsum",
     "à remplir",
     "a remplir",
+    # an English Brain (the platform's `brain.placeholder` vocabulary)
+    "to be completed",
+    "to be confirmed",
+    "to fill in",
 )
 
 _HEADING: Final = re.compile(r"^(#{1,6})\s+(.+?)\s*#*\s*$")
@@ -133,7 +137,11 @@ def _quote(text: str, limit: int = 160) -> str:
 def grade_question(text: str, question: Question) -> tuple[QuestionState, str | None]:
     """Deterministic grade of one question in a note: a section whose heading shares a word of the
     question answers it unless it is a placeholder; without one, a note with substance is ``partial``."""
-    wanted = _words(question.text)
+    # A Brain is written in any supported language, whatever the project's: a heading answers the question in
+    # any of them (as the platform grades it — an English Brain graded on French words only matched nothing
+    # and came out « partial »).
+    from .brain_lang import LANGS, question_text
+    wanted = _words(question.text).union(*(_words(question_text(question, code)) for code in LANGS))
     best: Section | None = None
     score = 0
     for section in sections(text):

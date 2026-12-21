@@ -30,6 +30,11 @@ deployment, CI/CD, observability, testing, runbook). Every note: a summary of at
 section per template question, `Sources`, `Questions ouvertes` last. Same template and same score as the
 Harry SDLC platform: the platform imports this library.
 
+A Brain is written in its project's language (`--lang fr|en`, French by default): titles, questions and fixed
+sections (`Summary`, `Open questions` in English) follow it; paths, folders and categories never change. The
+score reads a note in any language, as the platform does: an English Brain built by the platform scores the
+same as its French twin.
+
 ## `sdlc brain init`
 
 ```mermaid
@@ -37,12 +42,12 @@ sequenceDiagram
     actor P as Person
     participant CLI as sdlc brain init
     participant FS as New folder
-    P->>CLI: init --out brain --repos api,worker
+    P->>CLI: init --out brain --repos api,worker --lang en
     CLI->>FS: empty or absent?
     alt not empty
         CLI-->>P: error out_not_empty (exit 2), nothing written
     else empty
-        CLI->>FS: 21 notes + per-repo notes (category, sections, placeholders)
+        CLI->>FS: 21 notes + per-repo notes (category, sections, placeholders), in the project's language
         CLI->>FS: _questions.md, _sources.md, brain-map.yaml, 00_inbox/
         CLI-->>P: list of files (JSON)
     end

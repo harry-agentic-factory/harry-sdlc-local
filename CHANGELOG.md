@@ -45,6 +45,17 @@ release section header is exactly `## [X.Y.Z] - YYYY-MM-DD` (its body is the tex
   credentials, and records a card-only investigation with `tracker instructed`.
 
 ### Fixed
+- **Langue du projet** dans ce que les nouvelles fonctions écrivent (elles écrivaient tout en français) :
+  - le journal d'un rattrapage (`set-status --force-reason`) et le titre d'un nouveau journal s'écrivent dans la
+    langue de l'épic, relue dans ce que `create-epic --lang` a écrit (`_index.md`, sinon `prd.md`) ; un journal
+    existant garde son titre, un épic français est inchangé à l'octet près ;
+  - `sdlc lang <EPIC|STORY>` donne cette langue aux outils qui écrivent pour le projet ;
+  - le commentaire que `tracker push --comment` pose sur la carte suit la langue de l'épic de ses stories
+    (français si le moteur ne sait pas la dire) ;
+  - `sdlc brain init --lang en` écrit le squelette en anglais (titres, questions, sections, fichiers de la
+    méthode), avec les textes anglais de la plateforme (`sdlc/brain/brain_lang.py`) ;
+  - `sdlc brain score`, ses trous et la grille du juge lisent une note dans toutes les langues, comme la
+    plateforme : un Brain anglais n'est plus noté sur les mots de la question française.
 - Le paquet `harry-sdlc` (wheel, sdist) embarque aussi le paquet `tracker` et la commande `tracker` : une
   installation par pip ne donnait que `sdlc`, et les commandes `/bugs-*` n'avaient rien à appeler.
 - `set-status --force-reason` : un rattrapage qui passe l'arête `implemented → reviewed` exige le contrôle du diff
