@@ -35,12 +35,25 @@ mkdir -p "$CLA/agents" "$CLA/commands" "$CLA/workflows" "$CLA/skills" "$CLA/sdlc
 new_manifest="$CLA/sdlc/.copy-manifest.$$"
 : > "$new_manifest"
 copied=0
+skipped=0
+
+# owned <kind/name>: 0 when the last run of this script installed that entry.
+owned() { [ -f "$MANIFEST" ] && grep -qxF "$1" "$MANIFEST"; }
 
 copy_entry() {  # copy_entry <kind> <source path>
-  local kind=$1 src=$2 name
+  local kind=$1 src=$2 name dst
   name="$(basename "$src")"
-  rm -rf "$CLA/$kind/$name"
-  cp -R "$src" "$CLA/$kind/$name"
+  dst="$CLA/$kind/$name"
+  # An entry of the same name that this script never installed belongs to the user (their own
+  # `commands/brain/`, `skills/recette/`...): left as it is, never removed, never recorded. A link is the
+  # exception, from an install.sh run: removing it removes the link, never what it points to.
+  if [ -e "$dst" ] && [ ! -L "$dst" ] && ! owned "$kind/$name"; then
+    echo "install-copy.sh: ignoré, pas installé par ce script : $dst" >&2
+    skipped=$((skipped + 1))
+    return 0
+  fi
+  rm -rf "$dst"
+  cp -R "$src" "$dst"
   echo "$kind/$name" >> "$new_manifest"
   copied=$((copied + 1))
 }
@@ -82,12 +95,16 @@ if [ -z "$bin_dir" ]; then
     fi
   fi
 fi
-printf '#!/usr/bin/env bash\nexec "%s/bin/sdlc" "$@"\n' "$ENG" > "$bin_dir/sdlc"
-chmod +x "$bin_dir/sdlc"
-echo "commande $bin_dir/sdlc -> $ENG/bin/sdlc"
+# `tracker` too: the /bugs-* commands call it, and a copy install had no way to reach it.
+for cmd in sdlc tracker; do
+  printf '#!/usr/bin/env bash\nexec "%s/bin/%s" "$@"\n' "$ENG" "$cmd" > "$bin_dir/$cmd"
+  chmod +x "$bin_dir/$cmd"
+  echo "commande $bin_dir/$cmd -> $ENG/bin/$cmd"
+done
 
 # ---- 4. per-user state, created only when missing -------------------------------------------------------
 [ -e "$CLA/sdlc/projects.json" ] || printf '{\n  "projects": {}\n}\n' > "$CLA/sdlc/projects.json"
 
+[ "$skipped" -eq 0 ] || echo "$skipped entrée(s) laissée(s) en place : elles ne viennent pas de ce script"
 echo "$copied entrées copiées dans $CLA (mode copie : relance ce script après chaque \`git pull\`)"
 PYTHONDONTWRITEBYTECODE=1 "$ENG/bin/sdlc" --version
