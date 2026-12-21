@@ -330,3 +330,79 @@ def test_a_failed_setup_is_not_retried_on_every_run(tmp_path, monkeypatch):
     assert again["status"] == "failed" and "--setup" in again["detail"] and len(calls) == 1
     conv.setup(force=True)
     assert len(calls) == 2
+
+
+# --- the project's language: the skeleton is written in it, the score reads every language ---------------
+from sdlc.brain.brain_lang import localized as _localized
+from sdlc.brain.template import expected_notes as _expected_notes
+
+
+def test_a_french_skeleton_is_unchanged_by_the_language_option(tmp_path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    init(a, ["api"])
+    init(b, ["api"], lang="fr")
+    files = sorted(p.relative_to(a) for p in a.rglob("*") if p.is_file())
+    assert files == sorted(p.relative_to(b) for p in b.rglob("*") if p.is_file())
+    assert all((a / f).read_bytes() == (b / f).read_bytes() for f in files)
+    assert "## Résumé" in (a / "functional/overview.md").read_text(encoding="utf-8")
+
+
+def test_an_english_skeleton_keeps_no_french(tmp_path):
+    out = tmp_path / "brain"
+    res = init(out, ["api"], lang="en")
+    assert res["lang"] == "en"
+    french = ("Résumé", "Questions ouvertes", "À compléter", "facultatif", "dépôt", "Quel", "Quelle", "Comment")
+    for p in out.rglob("*.md"):
+        text = p.read_text(encoding="utf-8")
+        assert not [w for w in french if w in text], (p, [w for w in french if w in text])
+    overview = (out / "functional/overview.md").read_text(encoding="utf-8")
+    assert "# Overview" in overview and "## What problem does the product solve, and for whom?" in overview
+    assert "## Summary" in overview and "## Open questions" in overview
+    assert (out / "brain-map.yaml").read_text(encoding="utf-8").startswith("# Brain categories")
+    _commit(out)
+    assert lint(out)["errors"] == []
+
+
+def test_an_english_skeleton_scores_like_a_french_one(tmp_path):
+    fr, en = tmp_path / "fr", tmp_path / "en"
+    init(fr, ["api"])
+    init(en, ["api"], lang="en")
+    _commit(fr)
+    _commit(en)
+    a, b = score(fr), score(en)
+    assert a["score"] == b["score"] and a["notes"] == b["notes"]
+    assert {g["path"] for g in a["gaps"]} == {g["path"] for g in b["gaps"]}
+    overview = next(g for g in b["gaps"] if g["path"] == "functional/overview.md")
+    assert overview["questions"][0] == "What problem does the product solve, and for whom?"
+
+
+def _answered(spec, summary, sources, open_q):
+    body = [f"---\ncategory: {spec.category}\n---\n# {spec.title}\n", f"## {summary}\nThe nightly export of the "
+            "orders to the partners, as CSV files.\n"]
+    body += [f"## {q.text}\nThe partners receive their orders every night as one CSV file per partner.\n"
+             for q in spec.questions]
+    body += [f"## {sources}\n- `export-api/README.md`\n", f"## {open_q}\n- None.\n"]
+    return "\n".join(body)
+
+
+def test_an_answered_english_note_scores_as_answered():
+    """The platform builds English Brains: the engine's score must read them as the platform does."""
+    spec = next(s for s in PROJECT_NOTES if s.path == "functional/overview.md")
+    en = brain_quality({spec.path: _answered(_localized(spec, "en"), "Summary", "Sources", "Open questions")})
+    fr = brain_quality({spec.path: _answered(spec, "Résumé", "Sources", "Questions ouvertes")})
+    assert en["by_note"][spec.path] == fr["by_note"][spec.path] > 0.8
+
+
+def test_an_english_placeholder_is_not_an_answer():
+    spec = next(s for s in PROJECT_NOTES if s.path == "functional/overview.md")
+    from sdlc.brain.quality import note_quality
+    text = _answered(_localized(spec, "en"), "Summary", "Sources", "Open questions").replace(
+        "The partners receive their orders every night as one CSV file per partner.", "To be completed.")
+    assert note_quality(spec, text).questions == 0.0
+
+
+def test_every_note_and_question_of_the_template_has_its_english_text():
+    for spec in _expected_notes(["api"]):
+        en = _localized(spec, "en")
+        assert en.purpose != spec.purpose, spec.path
+        assert all(a.text != b.text for a, b in zip(en.questions, spec.questions)), spec.path

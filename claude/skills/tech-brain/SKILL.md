@@ -12,7 +12,7 @@ on le sait**. Le code reste la vérité de détail ; le Brain donne la carte, le
 ## Partage des rôles
 | Qui | Fait quoi |
 |---|---|
-| `sdlc brain init` | écrit le squelette du gabarit v2 (notes, sections, `_questions.md`, `_sources.md`, `00_inbox/`) |
+| `sdlc brain init` | écrit le squelette du gabarit v2 (notes, sections, `_questions.md`, `_sources.md`, `00_inbox/`), dans la langue du projet (`--lang fr\|en`) |
 | `sdlc brain score` | note le Brain d'un commit sans modèle (`deterministic-v1`) et liste les trous |
 | `sdlc brain lint` | vérifie les catégories et les liens d'un commit |
 | `sdlc brain judge`, `grade` | donnent la grille du juge, puis calculent pertinence, justesse et fidélité à partir de ses verdicts |

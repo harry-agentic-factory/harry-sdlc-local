@@ -434,13 +434,23 @@ def brain_map_rules() -> tuple[tuple[str, Category], ...]:
     return tuple(rules)
 
 
-def brain_map_yaml() -> str:
-    """`brain-map.yaml` of a v2 Brain. ``brain/`` (Atelier documents, curated MDs) and the build log are excluded."""
-    lines = [
+#: The two comment lines of ``brain-map.yaml``, per language (a project file follows the project).
+_BRAIN_MAP_HEADER: Final[dict[str, tuple[str, str]]] = {
+    "fr": (
         "# Catégories du Brain (sdlc.brain) — gabarit v2.",
         "# Modifiable à la main : la régénération ne réécrit pas une note modifiée par un humain.",
-        "rules:",
-    ]
+    ),
+    "en": (
+        "# Brain categories (sdlc.brain) — template v2.",
+        "# Editable by hand: regenerating never rewrites a note a person has edited.",
+    ),
+}
+
+
+def brain_map_yaml(lang: str = "fr") -> str:
+    """`brain-map.yaml` of a v2 Brain. ``brain/`` (Atelier documents, curated MDs) and the build log are excluded.
+    ``lang``: the project's language (its two comment lines); anything but ``en`` is French, byte for byte."""
+    lines = [*_BRAIN_MAP_HEADER["en" if lang == "en" else "fr"], "rules:"]
     lines += [f"  - {pattern}: {category}" for pattern, category in brain_map_rules()]
     lines += ["exclude:", "  - brain/", "  - _factory.log.md", ""]
     return "\n".join(lines)

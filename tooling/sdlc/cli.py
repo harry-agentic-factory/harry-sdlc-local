@@ -142,6 +142,8 @@ def run(argv: list[str] | None = None) -> dict:
     a.add_argument("--repos", help="repos touchés, séparés par des virgules")
     a = sub.add_parser("get", help="réhydrate un ticket (statut, repos, branche, artefacts)")
     a.add_argument("story", help="ID story")
+    a = sub.add_parser("lang", help="langue d'un épic ou de l'épic d'une story (celle de ses gabarits)")
+    a.add_argument("ref", help="ID épic ou ID story")
     a = sub.add_parser("list", help="liste le backlog (option : filtrer par statut)")
     a.add_argument("--status", help="filtre statut (spec_func|spec_tech|implemented|reviewed|deployed|…)")
     a = sub.add_parser("next", help="prochain actionnable d'un épic (résolution du DAG)")
@@ -433,6 +435,8 @@ def run(argv: list[str] | None = None) -> dict:
         return dataclasses.asdict(t)
     if args.cmd == "get":
         return s.get_ticket(args.story)
+    if args.cmd == "lang":
+        return s.language(args.ref)
     if args.cmd == "list":
         return {"tickets": [dataclasses.asdict(t) for t in s.list_backlog(args.status)]}
     if args.cmd == "next":

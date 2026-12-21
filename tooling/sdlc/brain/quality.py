@@ -32,20 +32,24 @@ from collections.abc import Callable, Collection, Iterable, Mapping
 from dataclasses import dataclass, replace
 from typing import Any, Final, Optional
 
-from .citations import MISSING_CITATIONS_LABEL, find_citations
+from .brain_lang import note_lang, question_text, section_names
+from .citations import MISSING_CITATIONS_LABELS, find_citations
 from .template import (
-    OPEN_QUESTIONS_SECTION,
     PER_REPO_DIR,
     PROJECT_NOTES,
-    SOURCES_SECTION,
-    SUMMARY_SECTION,
     NoteSpec,
+    Question,
     per_repo_note,
 )
 from .grading import front_matter, grade_question, sections
 
 METHOD: Final = "deterministic-v1"
-_SECTIONS: Final = (SUMMARY_SECTION, SOURCES_SECTION, OPEN_QUESTIONS_SECTION)
+#: The fixed sections a note carries, each under any language's name (as the platform reads them).
+_SECTIONS: Final = (
+    section_names("summary"),
+    section_names("sources"),
+    section_names("open_questions"),
+)
 _STATE_VALUE: Final = {"answered": 1.0, "partial": 0.5}
 _BACKTICK = re.compile(r"`([^`]+)`")
 
@@ -93,18 +97,27 @@ def missing_citations(text: str) -> set[str]:
     """The files the build listed as not found in the repos (its open question)."""
     out: set[str] = set()
     for line in text.splitlines():
-        if MISSING_CITATIONS_LABEL in line:
+        if any(label in line for label in MISSING_CITATIONS_LABELS):
             out.update(_BACKTICK.findall(line))
     return out
+
+
+def _grade(text: str, question: Question) -> str:
+    """The state of ``question`` in ``text``, read with the wording of the note's own language: an English
+    note answers « Which entities and tables exist? », not its French text."""
+    wording = question_text(question, note_lang(text))
+    return grade_question(text, replace(question, text=wording))[0]
 
 
 def note_quality(spec: NoteSpec, text: str, exists: Exists | None = None) -> NoteQuality:
     """The score parts of one note present in the Brain."""
     heads = {s.heading for s in sections(text) if s.heading}
     has_title = any(s.level == 1 for s in sections(text) if s.heading)
-    checks = [has_title, bool(front_matter(text).get("category"))] + [h in heads for h in _SECTIONS]
+    checks = [has_title, bool(front_matter(text).get("category"))] + [
+        any(name in heads for name in names) for names in _SECTIONS
+    ]
     weights = [2 if q.required else 1 for q in spec.questions]
-    values = [_STATE_VALUE.get(grade_question(text, q)[0], 0.0) for q in spec.questions]
+    values = [_STATE_VALUE.get(_grade(text, q), 0.0) for q in spec.questions]
     questions = (
         sum(w * v for w, v in zip(weights, values, strict=True)) / sum(weights) if weights else 1.0
     )

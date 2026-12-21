@@ -14,7 +14,8 @@ ou exports des sources hors code (documents SharePoint convertis, exports de tic
    par LibreOffice). Les tableaux restent des tableaux markdown, jamais en double. Lis d'abord
    `<cache>/inventory.md` (titres, pages, tableaux, tokens estimés, alertes : scan à passer en OCR) ; n'ouvre un
    document converti que pour ce que la découverte doit savoir. Relancer ne reconvertit que ce qui a changé.
-1. **Squelette** : `sdlc brain init --out <brain> --repos <r1,r2,...>`, `git init`, branche `brain/discovery`.
+1. **Squelette** : `sdlc brain init --out <brain> --repos <r1,r2,...> --lang <langue du projet>` (`fr` ou `en` :
+   titres, questions et sections du squelette), `git init`, branche `brain/discovery`.
 2. **Code**, dépôt par dépôt, sans tout lire : README, manifestes de build, points d'entrée, noms des clés de
    configuration (jamais leurs valeurs), pipelines, schémas et migrations, dossiers de tests. Note la stack,
    le rôle supposé, les dépendances entre dépôts (packages publiés et consommés, appels d'API).
