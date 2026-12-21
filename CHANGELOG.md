@@ -7,6 +7,10 @@ release section header is exactly `## [X.Y.Z] - YYYY-MM-DD` (its body is the tex
 
 ## [Unreleased]
 
+## [0.10.4] - 2026-12-21
+
+Kit Brain (`sdlc brain init|convert|score|judge|grade`, skill `tech-brain`, commandes `/brain:*`), flux bugs piloté par un tracker (commande `tracker`, livrée dans le paquet, commandes `/bugs-*`), rattrapage d'un fait déjà survenu (`set-status --force-reason`), et les correctifs de leur revue ; ce que ces fonctions écrivent suit la langue du projet.
+
 ### Added
 - **Kit Brain** : construire et tenir à jour le Brain d'un projet logiciel. `sdlc brain init --out <dir> [--repos a,b]`
   écrit le squelette du gabarit v2 (21 notes, une note par dépôt, `_questions.md`, `_sources.md`, `00_inbox/`) ;
