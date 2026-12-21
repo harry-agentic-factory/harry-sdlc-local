@@ -11,8 +11,14 @@ COPY_SH = fx.SCRIPTS / "install-copy.sh"
 
 
 def run_copy(home: Path) -> subprocess.CompletedProcess[str]:
-    home.mkdir(parents=True, exist_ok=True)
-    env = {"HOME": str(home), "CLAUDE_HOME": str(home / ".claude"), "PATH": os.environ["PATH"],
+    # The script writes its wrappers in the first of /usr/local/bin, ~/.local/bin that is on PATH and
+    # writable: a CI runner has a writable /usr/local/bin. Keep it off PATH and put the throwaway
+    # ~/.local/bin first, so the wrappers land in the throwaway HOME and never on the machine.
+    local_bin = home / ".local" / "bin"
+    local_bin.mkdir(parents=True, exist_ok=True)
+    path = os.pathsep.join([str(local_bin), *(d for d in os.environ["PATH"].split(os.pathsep)
+                                               if d.rstrip("/") != "/usr/local/bin")])
+    env = {"HOME": str(home), "CLAUDE_HOME": str(home / ".claude"), "PATH": path,
            "PYTHONDONTWRITEBYTECODE": "1"}
     proc = subprocess.run(["bash", str(COPY_SH), str(fx.ENGINE_ROOT)], env=env, capture_output=True, text=True,
                           cwd=home)
