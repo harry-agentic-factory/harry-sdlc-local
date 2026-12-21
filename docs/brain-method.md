@@ -107,7 +107,7 @@ sequenceDiagram
     C->>B: read the discovery report, _sources.md, validated _questions.md
     loop each repo
         C->>R: README, build, entry points, config, CI, data, tests
-        C->>B: per-repo, technical, operations notes, each fact cited repo@commit:path
+        C->>B: per-repo, technical, operations notes, each fact cited repo/path (the commit once per repo, in Sources)
     end
     C->>D: specs, runbooks, epics, user stories, bugs
     C->>B: functional notes; backlog vs code gaps become open questions

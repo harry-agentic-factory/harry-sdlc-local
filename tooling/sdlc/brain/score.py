@@ -10,23 +10,50 @@ repeatable). A citation that can be checked nowhere does not count against the n
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 from typing import Iterable
 
 from . import gitio
+from .citations import file_matches
 from .notes import collect, read_blobs
 from .quality import METHOD, brain_quality
 from .ref import resolve_in
 
 
+#: Folders never read for cited files: tooling state and dependencies, not the project's code.
+_SKIP_DIRS = frozenset({".git", "node_modules", ".venv", "venv", "__pycache__"})
+
+
+def _code_files(root: Path) -> frozenset[str]:
+    """Every file under `root`, as a `/`-separated path relative to it (dot folders like `.github` included)."""
+    out: set[str] = set()
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames[:] = [d for d in dirnames if d not in _SKIP_DIRS]
+        rel = Path(dirpath).relative_to(root).as_posix()
+        out.update(name if rel == "." else f"{rel}/{name}" for name in filenames)
+    return frozenset(out)
+
+
 def _exists(note_paths: set[str], code: list[Path]):
+    """The platform's rule (`make_exists`), so that one brain gets one score: `<repo>/<path>` in that code
+    folder, else `<path>` in any of them, the exact path or its end on a folder boundary (`file_matches`).
+    A code folder is named by its last segment: `--code ~/src/api` answers `api/...` and `src/...` alike."""
+    files: dict[str, frozenset[str]] | None = None
+
     def exists(rel: str) -> bool | None:
-        rel = rel.strip().lstrip("./")
-        if rel in note_paths:
+        nonlocal files
+        p = rel.strip().removeprefix("./")   # never lstrip("./"): it ate the dot of `.github/...`
+        if p in note_paths:
             return True
         if not code:
             return None
-        return any((root / rel).is_file() for root in code)
+        if files is None:
+            files = {root.name: _code_files(root) for root in code if root.is_dir()}
+        repo, sep, rest = p.partition("/")
+        if sep and repo in files and file_matches(rest, files[repo]):
+            return True
+        return any(file_matches(p, names) for names in files.values())
     return exists
 
 

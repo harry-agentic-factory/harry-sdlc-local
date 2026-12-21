@@ -170,3 +170,52 @@ def test_convert_without_setup_uses_builtin_readers(tmp_path, monkeypatch):
     inventory = (tmp_path / "cache" / "inventory.md").read_text(encoding="utf-8")
     assert "in/notes.md" in inventory and "in/rows.csv" in inventory
     assert not (tmp_path / "tools").exists()
+
+
+# ---- cited files: the platform's rule (`make_exists`), one brain one score ---------------------------------
+def _code_tree(tmp_path: Path) -> Path:
+    parent = tmp_path / "src"
+    for rel in ("api/src/app.py", "api/.github/workflows/ci.yml", "api/.gitlab-ci.yml",
+                "api/node_modules/dep/index.js", "ui/src/main.tsx"):
+        f = parent / rel
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text("x\n", encoding="utf-8")
+    return parent
+
+
+@pytest.mark.parametrize("cited", [
+    "api/src/app.py",               # <repo>/<path>
+    "src/app.py",                   # path inside a repo
+    "./src/app.py",
+    "app.py",                       # bare name, anywhere
+    ".github/workflows/ci.yml",     # lstrip("./") used to turn this into github/...
+    "api/.gitlab-ci.yml",
+])
+def test_a_cited_file_is_found_in_every_form_the_platform_accepts(tmp_path, cited):
+    from sdlc.brain.score import _exists
+    parent = _code_tree(tmp_path)
+    for roots in ([parent / "api", parent / "ui"], [parent]):   # one folder per repo, or their parent
+        assert _exists(set(), roots)(cited) is True, (cited, roots)
+
+
+@pytest.mark.parametrize("cited", ["src/nowhere.py", "github/workflows/ci.yml", "dep/index.js"])
+def test_a_missing_file_stays_missing(tmp_path, cited):
+    from sdlc.brain.score import _exists
+    parent = _code_tree(tmp_path)
+    assert _exists(set(), [parent / "api", parent / "ui"])(cited) is False
+
+
+def test_without_code_folders_a_citation_is_not_judged(tmp_path):
+    from sdlc.brain.score import _exists
+    assert _exists({"functional/overview.md"}, [])("api/src/app.py") is None
+    assert _exists({"functional/overview.md"}, [])("./functional/overview.md") is True
+
+
+def test_the_skeleton_teaches_a_citation_form_the_scorer_reads(tmp_path):
+    """`dépôt@commit:chemin` was taught by the skeleton and the skill, and never seen by the citation parser."""
+    from sdlc.brain.citations import find_citations
+    out = tmp_path / "brain"
+    init(out, ["api"])
+    text = (out / "per-repo/api.md").read_text(encoding="utf-8")
+    assert "dépôt@commit" not in text and "`<dépôt>/<chemin>`" in text
+    assert find_citations("## Sources\n- `api/src/app.py`\n") == ("api/src/app.py",)

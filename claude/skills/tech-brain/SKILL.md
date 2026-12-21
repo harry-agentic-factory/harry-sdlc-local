@@ -22,7 +22,7 @@ on le sait**. Le code reste la vérité de détail ; le Brain donne la carte, le
 ## Règles d'écriture (toutes les notes)
 1. **Résumé** de dix lignes au plus en tête : un agent ne reçoit que le début d'une note.
 2. Une section par question du gabarit, titre = la question.
-3. **Sources** : chaque affirmation cite `dépôt@commit:chemin` ou un id de `_sources.md` (`[src: id]`).
+3. **Sources** : chaque affirmation cite `<dépôt>/<chemin>` (la forme que `sdlc brain score` et la plateforme vérifient ; le commit lu figure une fois par dépôt dans `## Sources`) ou un id de `_sources.md` (`[src: id]`).
 4. **Questions ouvertes** à la fin : ce que seul un humain sait, avec qui peut répondre.
 5. Zéro invention : un fait non trouvé devient une question ouverte, jamais une supposition.
 6. Distiller, jamais copier : le document reste à sa place, le Brain en garde les faits.
@@ -37,7 +37,7 @@ on le sait**. Le code reste la vérité de détail ; le Brain donne la carte, le
    découverte ; l'équipe les valide, les reformule, les enrichit par lots, et donne ou valide les réponses
    attendues.
 3. **`/brain:init`, seul** : Claude écrit la V0, en commençant par les notes qui répondent aux questions V0 ;
-   chaque fait cite `dépôt@commit:chemin` ou un id de `_sources.md`. Puis `sdlc brain score` et `lint`.
+   chaque fait cite `<dépôt>/<chemin>` ou un id de `_sources.md`. Puis `sdlc brain score` et `lint`.
 
 Ensuite `/brain:gaps` regroupe les trous par responsable ; les réponses entrent par `/brain:ingest`. Tout est
 proposé sur des branches ; une personne relit et merge.

@@ -11,7 +11,7 @@ jour du Brain en fin d'épic ; `/brain:update` fait la même chose feature par f
    `technical/integrations.md` ; entités et migrations → `technical/data-model.md` ; configuration →
    `technical/config-management.md` ; pipelines → `operations/ci-cd.md` ; déploiement →
    `operations/deployment.md` ; tests → `operations/testing.md` ; règles métier → `functional/business-rules.md`.
-3. Relis le code changé et mets à jour les faits de ces notes, avec le nouveau `dépôt@commit:chemin`. Un fait
+3. Relis le code changé et mets à jour les faits de ces notes, cités `<dépôt>/<chemin>`, et le nouveau commit du dépôt sur sa ligne de `## Sources`. Un fait
    que le code contredit n'est pas effacé en silence : la valeur remplacée reste visible
    (`(précédemment X, jusqu'au AAAA-MM-JJ)`), et un doute va en `Questions ouvertes`.
 
