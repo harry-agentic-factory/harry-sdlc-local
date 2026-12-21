@@ -44,6 +44,28 @@ release section header is exactly `## [X.Y.Z] - YYYY-MM-DD` (its body is the tex
 - `/investigate` reads a card through `tracker card` instead of calling the tracker API with the manifest
   credentials, and records a card-only investigation with `tracker instructed`.
 
+### Fixed
+- Le paquet `harry-sdlc` (wheel, sdist) embarque aussi le paquet `tracker` et la commande `tracker` : une
+  installation par pip ne donnait que `sdlc`, et les commandes `/bugs-*` n'avaient rien à appeler.
+- `set-status --force-reason` : un rattrapage qui passe l'arête `implemented → reviewed` exige le contrôle du diff
+  (`sdlc check-level`) d'une feature en process allégé, comme le chemin normal ; le refus ne nomme
+  `--force-reason` que là où il passerait.
+- `tracker` : une URL malformée (`api` sans schéma, espace dans une référence de carte) ne fait plus afficher la
+  clé et le jeton ; `bin/tracker` résout Python comme `bin/sdlc` et appelle `sdlc` du même moteur (Windows) ;
+  `push --apply` enregistre chaque carte dès que le board l'a ; `tracker card <URL>`
+  fonctionne ; `install.sh` ne reprend un lien `tracker` que s'il pointe vers une copie du moteur ; `/bugs-push`
+  décrit `reporter-accepted` comme le code (stories `done`).
+- `install-copy.sh` ne supprime plus une entrée qu'il n'a pas installée (un `~/.claude/commands/brain/` de
+  l'utilisateur était effacé) et installe aussi la commande `tracker`.
+- `sdlc brain score` / `grade` : fichiers cités vérifiés avec la règle de la plateforme (`<dépôt>/<chemin>`,
+  chemin dans un dépôt, fin de chemin ; `.github/...` n'est plus « absent ») ; le squelette et le skill
+  enseignent une forme de citation que le parseur lit (`<dépôt>/<chemin>`, plus `dépôt@commit:chemin`).
+- `sdlc brain convert` : `--check` fonctionne, `--no-setup` après les entrées aussi ; stdout ne porte que le JSON ;
+  un fichier en échec est reconverti au passage suivant ; un cache placé dans un dossier source n'est plus
+  converti ; une entrée introuvable est une erreur ; deux dossiers de même nom ne s'écrasent plus ; feuilles xlsx
+  nommées par leur relation ; hors ligne, une installation des lecteurs ratée n'est retentée qu'après 24 h
+  (`--setup` la relance).
+
 ## [0.10.3] - 2026-12-16
 
 Une gate déjà consignée reste fermée : `/process-review` ne repasse plus en brouillon le verdict signé qui l'a fait passer.

@@ -497,8 +497,9 @@ uv add "harry-sdlc @ git+https://github.com/harry-agentic-factory/harry-sdlc-loc
 uv run sdlc --version        # 0.7.1 (release)
 ```
 
-`uv.lock` records the commit sha of the tag. The wheel only ships the `sdlc` package (with `sdlc.brain`,
-`sdlc.runws`, `sdlc.migrations` and `py.typed`); `tooling/cockpit/` and the tests stay in the repository.
+`uv.lock` records the commit sha of the tag. The wheel ships the `sdlc` package (with `sdlc.brain`,
+`sdlc.runws`, `sdlc.migrations` and `py.typed`) and the `tracker` package, so a pip install gives both the `sdlc`
+and the `tracker` commands; `tooling/cockpit/` and the tests stay in the repository.
 `make dist` builds the wheel and the sdist into `tooling/dist/`.
 
 ## Release

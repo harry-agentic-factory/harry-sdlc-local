@@ -12,4 +12,9 @@ done
 BIN="$(cd -P "$(dirname "$src")" && pwd)"
 ENG="$(cd "$BIN/.." && pwd)"
 
-exec env PYTHONPATH="$ENG/tooling${PYTHONPATH:+:$PYTHONPATH}" python3 -m tracker.cli "$@"
+# Same interpreter resolution as bin/sdlc (python3, python or py -3, at the version floor), and UTF-8 files.
+# shellcheck source=claude/scripts/python3.sh
+. "$ENG/claude/scripts/python3.sh"
+PY="$(sdlc_python)" || exit 127
+
+exec env PYTHONUTF8=1 PYTHONPATH="$ENG/tooling${PYTHONPATH:+:$PYTHONPATH}" $PY -m tracker.cli "$@"

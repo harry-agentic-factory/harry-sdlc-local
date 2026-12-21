@@ -21,6 +21,11 @@ class TrelloError(RuntimeError):
     pass
 
 
+def _seg(value: str) -> str:
+    """One URL path segment: a card ref typed by a human (`abc def`, `a/b`) stays inside its segment."""
+    return urllib.parse.quote(str(value), safe="")
+
+
 class TrelloSource:
     def __init__(self, config: dict):
         self.api = config.get("api", "https://api.trello.com/1").rstrip("/")
@@ -30,7 +35,11 @@ class TrelloSource:
         self.lists = config.get("lists", {})
 
     def _request(self, method: str, url: str, label: str, headers: dict | None = None) -> bytes:
-        req = urllib.request.Request(url, method=method, headers=headers or {})
+        try:
+            req = urllib.request.Request(url, method=method, headers=headers or {})
+        except ValueError:   # raised while parsing, before any network: same rule, no URL in the message
+            raise TrelloError(f"Trello {method} {label} -> invalid URL (check `api` in the tracker config)") \
+                from None
         for attempt in range(RETRIES + 1):
             try:
                 with urllib.request.urlopen(req, timeout=60) as resp:
@@ -43,6 +52,11 @@ class TrelloSource:
                 if attempt == RETRIES:
                     reason = getattr(e, "reason", None) or type(e).__name__
                     raise TrelloError(f"Trello {method} {label} -> {reason}") from None
+            except ValueError:
+                # urllib refuses a malformed URL (no scheme in `api`, a space in a card ref) with a ValueError
+                # whose message is the WHOLE URL, query string and credentials included. Never let it out.
+                raise TrelloError(f"Trello {method} {label} -> invalid URL (check `api` in the tracker config)") \
+                    from None
             time.sleep(1 + attempt)
         raise TrelloError(f"Trello {method} {label} -> gave up")
 
@@ -52,10 +66,10 @@ class TrelloSource:
         return json.loads(body) if body else None
 
     def board_cards(self) -> list[dict]:
-        return self._call("GET", f"/boards/{self.board}/cards/open", {"fields": CARD_FIELDS})
+        return self._call("GET", f"/boards/{_seg(self.board)}/cards/open", {"fields": CARD_FIELDS})
 
     def card(self, ref: str) -> dict:
-        c = self._call("GET", f"/cards/{ref}", {
+        c = self._call("GET", f"/cards/{_seg(ref)}", {
             "fields": "id,name,desc,shortLink,shortUrl,idList,labels,dateLastActivity,closed,pos,due",
             "actions": "commentCard", "attachments": "true", "attachment_fields": ATTACHMENT_FIELDS})
         names = {v: k for k, v in self.lists.items()}
@@ -87,10 +101,10 @@ class TrelloSource:
         return path
 
     def move(self, card_id: str, list_id: str) -> None:
-        self._call("PUT", f"/cards/{card_id}", {"idList": list_id})
+        self._call("PUT", f"/cards/{_seg(card_id)}", {"idList": list_id})
 
     def comment(self, card_id: str, text: str) -> None:
-        self._call("POST", f"/cards/{card_id}/actions/comments", {"text": text})
+        self._call("POST", f"/cards/{_seg(card_id)}/actions/comments", {"text": text})
 
 
 def source_for(config: dict):

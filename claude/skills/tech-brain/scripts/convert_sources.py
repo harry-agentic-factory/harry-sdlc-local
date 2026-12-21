@@ -42,6 +42,7 @@ LEGACY = {".doc": "docx", ".ppt": "pptx", ".xls": "xlsx"}
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 A = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
 S = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
+R = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
 
 
 def sha256(path: Path) -> str:
@@ -113,10 +114,17 @@ def xlsx_builtin(path: Path) -> str:
         shared = ["".join(t.text or "" for t in si.iter(f"{S}t"))
                   for si in ET.fromstring(z.read("xl/sharedStrings.xml")).iter(f"{S}si")]
     wb = ET.fromstring(z.read("xl/workbook.xml"))
-    names = [s.get("name") for s in wb.iter(f"{S}sheet")]
+    # A sheet's part is named by its relationship, not by its position: after a reorder, sheet1.xml can be the
+    # third tab. Positional names stay the fallback for a workbook without relationships.
+    targets = {}
+    if "xl/_rels/workbook.xml.rels" in z.namelist():
+        for rel in ET.fromstring(z.read("xl/_rels/workbook.xml.rels")):
+            target = rel.get("Target", "")
+            targets[rel.get("Id")] = target.lstrip("/") if target.startswith("/") else f"xl/{target}"
     out = []
-    for i, name in enumerate(names, 1):
-        part = f"xl/worksheets/sheet{i}.xml"
+    for i, sheet in enumerate(wb.iter(f"{S}sheet"), 1):
+        name = sheet.get("name")
+        part = targets.get(sheet.get(f"{R}id")) or f"xl/worksheets/sheet{i}.xml"
         if part not in z.namelist():
             continue
         rows = []
@@ -268,16 +276,38 @@ def main(argv: list[str] | None = None) -> int:
     manifest_path = out / "inventory.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8")) if manifest_path.exists() else {}
     files = []
+    missing = []
+    labels: dict[Path, str] = {}
     for raw in args.inputs:
         p = Path(raw).expanduser().resolve()
+        if not p.exists():   # a typo converted nothing and said "converted 0": it is a failure, named
+            missing.append(raw)
+            continue
         base = p if p.is_dir() else p.parent
+        if base not in labels:
+            # The folder's name prefixes its files in the cache. A drive root has none (`E:\`), and two
+            # inputs can share one (`a/docs`, `b/docs`): each folder gets its own label, never an absolute path.
+            label = base.name or (base.drive.rstrip(":\\/") or "root")
+            taken = set(labels.values())
+            n, unique = 2, label
+            while unique in taken:
+                unique, n = f"{label}-{n}", n + 1
+            labels[base] = unique
         found = [p] if p.is_file() else sorted(q for q in p.rglob("*") if q.is_file())
-        files += [(q, base) for q in found if q.suffix.lower() in SUPPORTED and not q.name.startswith("~$")]
-    done = skipped = failed = 0
+        # The cache may sit inside a source folder: its own markdown and inventory are never sources.
+        files += [(q, base) for q in found if q.suffix.lower() in SUPPORTED and not q.name.startswith("~$")
+                  and out != q and out not in q.parents]
+    for raw in missing:
+        print(f"not found: {raw}", file=sys.stderr)
+    done = skipped = 0
+    failed = len(missing)
     for path, base in files:
-        rel = f"{base.name}/{path.relative_to(base)}"
+        rel = f"{labels[base]}/{path.relative_to(base).as_posix()}"
         digest = sha256(path)
-        if not args.force and manifest.get(rel, {}).get("sha256") == digest:
+        known = manifest.get(rel, {})
+        # A failed file is converted again on the next run: what made it fail (LibreOffice missing, a reader
+        # installed since) may be gone, and its bytes did not need to change for that.
+        if not args.force and known.get("sha256") == digest and "error" not in known:
             skipped += 1
             continue
         warnings: list[str] = []

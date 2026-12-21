@@ -10,7 +10,7 @@ Sans `_questions.md` validé, propose d'abord `/brain:questions`.
 2. **Priorité aux questions V0** : pour chaque question de référence, trouve les notes du gabarit qui doivent
    y répondre et commence par elles.
 3. **Code** : remplis `per-repo/`, `technical/` et `operations/` à partir du code lu au commit noté par la
-   découverte. Chaque fait cite `dépôt@commit:chemin`.
+   découverte. Chaque fait cite `<dépôt>/<chemin>` ; le commit lu figure une fois par dépôt, sur sa ligne de `## Sources`.
 4. **Documents et tickets** : remplis `functional/` (vue d'ensemble, glossaire, règles métier, découpage) et
    `technical/traceability.md`. Le backlog dit l'intention, le code dit le réel : un écart devient une
    question ouverte. Passe chaque source traitée en statut `traitee` dans `_sources.md`.

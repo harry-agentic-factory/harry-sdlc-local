@@ -98,6 +98,7 @@ jobs:
         run: |
           sdlc --version
           sdlc projects
+          tracker --help
       - name: an accented ticket is written and read back intact (UTF-8, not the code page)
         run: |
           data="$RUNNER_TEMP/demo-sdlc-local"

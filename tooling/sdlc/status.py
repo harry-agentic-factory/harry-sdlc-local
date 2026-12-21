@@ -102,6 +102,21 @@ SIGNED: frozenset[Status] = frozenset({
 })
 
 
+def is_forcible(old: str | Status, new: str | Status) -> bool:
+    """Vrai quand `--force-reason` accepterait ce saut : vers l'avant, vers un statut de fait."""
+    old_s, new_s = Status(old), Status(new)
+    return (new_s in FACTUAL and new_s not in SIGNED
+            and PIPELINE.index(new_s) > PIPELINE.index(old_s))
+
+
+def crosses_review(old: str | Status, new: str | Status) -> bool:
+    """Vrai quand la transition passe l'arete `implemented -> reviewed`, directement ou par un saut
+    rattrape : c'est la que vivent les garde-fous d'avant revue (`sdlc check-level` en process allege)."""
+    old_i, new_i = PIPELINE.index(Status(old)), PIPELINE.index(Status(new))
+    return old_i <= PIPELINE.index(Status.IMPLEMENTED) < PIPELINE.index(Status.REVIEWED) <= new_i \
+        and Status(new) in FACTUAL
+
+
 class InvalidTransition(Exception):
     pass
 
@@ -128,9 +143,11 @@ def validate_transition(old: str | Status, new: str | Status,
     if new_s in ALLOWED.get(old_s, set()):
         return new_s
     if force_reason is None:
-        raise InvalidTransition(
-            f"{old_s.value} -> {new_s.value} interdit"
-            f" (si le fait est DEJA survenu : --force-reason \"<pourquoi>\")")
+        # L'echappatoire n'est nommee que la ou elle passerait : un agent qui lit « --force-reason » sur
+        # un refus que le rattrapage ne leverait pas (signature, retour en arriere) l'essaie quand meme.
+        hint = (" (si le fait est DEJA survenu : --force-reason \"<pourquoi>\")"
+                if is_forcible(old_s, new_s) else "")
+        raise InvalidTransition(f"{old_s.value} -> {new_s.value} interdit{hint}")
 
     if not force_reason.strip():
         raise ForcedTransitionRefused(

@@ -530,6 +530,28 @@ def test_run_finish_honours_the_guard_through_the_service(env):
     assert status(env) == "implemented"
 
 
+@pytest.mark.parametrize("target", ["deployed", "recette_ok"])
+def test_a_forced_catch_up_past_the_review_still_needs_the_check(env, target):
+    """`--force-reason` records a fact; it does not waive the diff check the review step carries. Without this,
+    `implemented -> deployed --force-reason x` was the way around `check-level` in a light feature."""
+    env.setup("allégé")
+    commit(env.repo, {"web/a.tsx": "x\n"})
+    rc, _, err = env.run("set-status", "E-1", target, "--force-reason", "deployed by infra")
+    assert rc == 1 and err["code"] == "level_check_required"
+    assert status(env) == "implemented"
+    assert env.check()[0] == 0
+    rc, _, err = env.run("set-status", "E-1", target, "--force-reason", "deployed by infra")
+    assert rc == 0, err
+    assert status(env) == target
+
+
+def test_a_forced_catch_up_in_a_standard_feature_needs_no_check(env):
+    """The guard only exists in `allégé`: the catch-up the flag was made for keeps working everywhere else."""
+    env.setup(None)
+    rc, _, err = env.run("set-status", "E-1", "deployed", "--force-reason", "deployed by infra")
+    assert rc == 0, err
+
+
 # --- a check counts for the code it read, not for later commits ----------------------------------------------------
 
 def test_new_commits_after_the_check_need_a_new_check(env):

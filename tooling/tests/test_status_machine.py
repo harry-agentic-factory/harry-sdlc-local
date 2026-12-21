@@ -112,6 +112,19 @@ def test_without_a_reason_the_guard_holds_and_names_the_hatch():
     assert "force-reason" in str(e.value)
 
 
+@pytest.mark.parametrize("old,new", [
+    (Status.IMPLEMENTED, Status.ACCEPTED),           # signature : le rattrapage serait refuse
+    (Status.RECETTE_OK, Status.DONE),                # signature
+    (Status.DRAFT, Status.SPEC_FUNC_VALIDATED),      # signature
+    (Status.RECETTE_OK, Status.REVIEWED),            # retour en arriere : c'est un rejet
+])
+def test_the_hatch_is_not_named_where_it_would_be_refused(old, new):
+    """Nommer `--force-reason` sur un refus qu'il ne leverait pas pousse un agent a l'essayer quand meme."""
+    with pytest.raises(InvalidTransition) as e:
+        validate_transition(old, new)
+    assert "force-reason" not in str(e.value)
+
+
 @pytest.mark.parametrize("signed", [
     Status.ACCEPTED, Status.DONE, Status.SPEC_VALIDATED,
     Status.FEATURE_VALIDATED, Status.SPEC_FUNC_VALIDATED,

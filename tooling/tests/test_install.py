@@ -446,3 +446,20 @@ def test_gate_commands_are_installed(env, remote):
         link = cla / "commands" / f"{name}.md"
         assert readlink(link) == f"{hsh}/current/claude/commands/{name}.md", name
         assert link.read_text().splitlines()[0].endswith(": $ARGUMENTS"), name
+
+
+def test_tracker_link_of_another_package_left_intact(env, remote):
+    """`tracker` is a generic name: another package's link also ends with /bin/tracker. Like `sdlc`, it is
+    taken over only when it points into an engine copy."""
+    home, _, _, local_bin = paths(env)
+    other_bin = home / ".local" / "Cellar" / "tracker" / "2.3.0" / "bin"
+    other_bin.mkdir(parents=True)
+    (other_bin / "tracker").write_text("#!/bin/sh\necho third-party\n")
+    (other_bin / "tracker").chmod(0o755)
+    local_bin.mkdir(parents=True)
+    link = local_bin / "tracker"
+    link.symlink_to("../Cellar/tracker/2.3.0/bin/tracker")
+    proc = ok(env, remote.tag)
+    assert readlink(link) == "../Cellar/tracker/2.3.0/bin/tracker"
+    assert f"skipped (not managed, not an engine copy): {link}" in proc.stderr
+    assert f"migrated {link}" not in proc.stdout

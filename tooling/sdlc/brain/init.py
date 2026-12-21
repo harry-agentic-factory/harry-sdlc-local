@@ -71,7 +71,7 @@ category: usage
 # Registre des sources
 
 Chaque affirmation d'une note cite une source de ce registre (`[src: id]`) ou un fichier de code
-(`dépôt@commit:chemin`). Les sources restent à leur place : le Brain en distille les faits.
+(`<dépôt>/<chemin>`, le commit lu une fois par dépôt dans `## Sources`). Les sources restent à leur place : le Brain en distille les faits.
 
 | id | Type | Titre | Lien | Date | Statut |
 |---|---|---|---|---|---|
@@ -90,7 +90,7 @@ def note_skeleton(spec: NoteSpec) -> str:
              f"## {SUMMARY_SECTION}", f"{TODO} : {spec.purpose}", ""]
     for q in spec.questions:
         lines += [f"## {q.text}", f"{TODO}." + ("" if q.required else " (facultatif)"), ""]
-    lines += [f"## {SOURCES_SECTION}", f"{TODO} : un fichier (dépôt@commit:chemin) ou une source du registre par affirmation.", "",
+    lines += [f"## {SOURCES_SECTION}", f"{TODO} : un fichier (`<dépôt>/<chemin>`) ou une source du registre par affirmation ; le commit lu, une fois par dépôt.", "",
               f"## {OPEN_QUESTIONS_SECTION}", f"- {TODO}.", ""]
     return "\n".join(lines)
 
