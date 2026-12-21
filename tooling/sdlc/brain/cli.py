@@ -74,6 +74,7 @@ def add_parser(sub) -> argparse.ArgumentParser:
     a.set_defaults(_convert_parser=a)
     a.add_argument("--setup", action="store_true", help="only install or refresh the document readers")
     a.add_argument("--no-setup", action="store_true", help="never install: built-in readers only")
+    a.add_argument("--check", action="store_true", help="what this machine can read, and what is missing")
     a.add_argument("args", nargs=argparse.REMAINDER,
                    help="passed to convert_sources.py: <files or folders> --out <cache> [--force] [--via-pdf] | --check")
 
@@ -124,12 +125,17 @@ def dispatch(args: argparse.Namespace) -> CommandResult:
         return CommandResult(res, 0, score_text(res) if args.format == "text" else None)
     if cmd == "convert":
         if args.setup:
-            res = setup_readers()
+            res = setup_readers(force=True)
             return CommandResult(res, 0 if res["status"] in ("ready", "installed") else 1)
-        rest = [a for a in args.args if a != "--"]
+        # Everything after the first input lands in `args` (REMAINDER): the options of `sdlc brain convert`
+        # itself are taken back from there, so that `convert docs --out c --no-setup` means what it says.
+        rest = [a for a in args.args if a not in ("--", "--no-setup", "--check")]
+        no_setup = args.no_setup or "--no-setup" in args.args
+        if args.check or "--check" in args.args:
+            rest = ["--check"]
         if not rest:
             args._convert_parser.error("give <files or folders> --out <cache>, or --check")
-        res = convert_docs(rest, no_setup=args.no_setup)
+        res = convert_docs(rest, no_setup=no_setup)
         return CommandResult(res, res.pop("exit"))
     if cmd == "judge":
         return CommandResult(judge(args.repo, args.ref, excludes=args.exclude, map_path=args.map))

@@ -219,3 +219,114 @@ def test_the_skeleton_teaches_a_citation_form_the_scorer_reads(tmp_path):
     text = (out / "per-repo/api.md").read_text(encoding="utf-8")
     assert "dépôt@commit" not in text and "`<dépôt>/<chemin>`" in text
     assert find_citations("## Sources\n- `api/src/app.py`\n") == ("api/src/app.py",)
+
+
+# ---- convert: reruns, inputs, CLI, offline -------------------------------------------------------------------
+import importlib.util as _ilu
+import json as _js
+
+
+def _script():
+    from sdlc.brain.convert import SCRIPT
+    spec = _ilu.spec_from_file_location("convert_sources", SCRIPT)
+    mod = _ilu.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _run_script(capsys, *argv: str) -> tuple[int, str, str]:
+    code = _script().main(list(argv))
+    out, err = capsys.readouterr()
+    return code, out, err
+
+
+def test_a_failed_file_is_converted_again_on_the_next_run(tmp_path, capsys):
+    """Its bytes need not change: the cause (LibreOffice missing, a reader not installed) may be gone."""
+    src, cache = tmp_path / "docs", tmp_path / "cache"
+    src.mkdir()
+    (src / "a.txt").write_text("hello", encoding="utf-8")
+    assert _run_script(capsys, str(src), "--out", str(cache))[0] == 0
+    inv = cache / "inventory.json"
+    data = _js.loads(inv.read_text(encoding="utf-8"))
+    data["docs/a.txt"] = {"sha256": data["docs/a.txt"]["sha256"], "error": "soffice missing", "converted": "x"}
+    inv.write_text(_js.dumps(data), encoding="utf-8")
+    code, out, _ = _run_script(capsys, str(src), "--out", str(cache))
+    assert code == 0 and "converted 1, unchanged 0, failed 0" in out
+    assert "ÉCHEC" not in (cache / "inventory.md").read_text(encoding="utf-8")
+
+
+def test_a_cache_inside_the_source_folder_is_never_converted(tmp_path, capsys):
+    src = tmp_path / "docs"
+    src.mkdir()
+    (src / "n.md").write_text("# N", encoding="utf-8")
+    for _ in range(3):
+        assert _run_script(capsys, str(src), "--out", str(src / "_md"))[0] == 0
+    produced = sorted(p.relative_to(src / "_md").as_posix() for p in (src / "_md").rglob("*.md"))
+    assert produced == ["docs/n.md.md", "inventory.md"]
+
+
+def test_a_missing_input_is_a_named_failure(tmp_path, capsys):
+    code, out, err = _run_script(capsys, str(tmp_path / "typo"), "--out", str(tmp_path / "cache"))
+    assert code == 1 and "not found:" in err and "failed 1" in out
+
+
+def test_two_input_folders_with_one_name_keep_their_files_apart(tmp_path, capsys):
+    for side in ("a", "b"):
+        (tmp_path / side / "docs").mkdir(parents=True)
+        (tmp_path / side / "docs" / "x.md").write_text(f"# {side}", encoding="utf-8")
+    cache = tmp_path / "cache"
+    assert _run_script(capsys, str(tmp_path / "a/docs"), str(tmp_path / "b/docs"), "--out", str(cache))[0] == 0
+    assert "# a" in (cache / "docs/x.md.md").read_text(encoding="utf-8")
+    assert "# b" in (cache / "docs-2/x.md.md").read_text(encoding="utf-8")
+
+
+def test_xlsx_sheets_are_named_by_their_relationship_not_their_position(tmp_path):
+    import zipfile
+    ns = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ' \
+         'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"'
+    sheet = lambda v: f'<worksheet {ns}><sheetData><row><c t="inlineStr"><is><t>{v}</t></is></c></row></sheetData></worksheet>'
+    path = tmp_path / "book.xlsx"
+    with zipfile.ZipFile(path, "w") as z:   # tab order A, B; but A's part is sheet2.xml (B was created first)
+        z.writestr("xl/workbook.xml", f'<workbook {ns}><sheets><sheet name="A" sheetId="2" r:id="rId2"/>'
+                                      f'<sheet name="B" sheetId="1" r:id="rId1"/></sheets></workbook>')
+        z.writestr("xl/_rels/workbook.xml.rels",
+                   '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+                   '<Relationship Id="rId1" Target="worksheets/sheet1.xml"/>'
+                   '<Relationship Id="rId2" Target="worksheets/sheet2.xml"/></Relationships>')
+        z.writestr("xl/worksheets/sheet1.xml", sheet("in B"))
+        z.writestr("xl/worksheets/sheet2.xml", sheet("in A"))
+    text = _script().xlsx_builtin(path)
+    assert text.index("## A") < text.index("in A") < text.index("## B") < text.index("in B")
+
+
+def test_cli_check_and_options_after_the_inputs(tmp_path, monkeypatch, capsys):
+    """`sdlc brain convert --check` was refused by argparse (exit 2), and `--no-setup` after the inputs went to
+    the script, which refused it. stdout is the JSON of `sdlc` alone."""
+    from sdlc import cli
+    from sdlc.brain import convert as conv
+    monkeypatch.setenv("HARRY_SDLC_TOOLS", str(tmp_path / "tools"))
+    monkeypatch.setattr(conv, "setup", lambda **kw: (_ for _ in ()).throw(AssertionError("no setup expected")))
+    code = cli.main(["brain", "convert", "--no-setup", "--check"])
+    out, _ = capsys.readouterr()
+    assert code in (0, 1) and "python" in _js.loads(out)["summary"] + _js.dumps(_js.loads(out))
+    src = tmp_path / "docs"
+    src.mkdir()
+    (src / "n.md").write_text("# N", encoding="utf-8")
+    code = cli.main(["brain", "convert", str(src), "--out", str(tmp_path / "c"), "--no-setup"])
+    out, err = capsys.readouterr()
+    res = _js.loads(out)
+    assert code == 0 and res["setup"] == "skipped" and res["summary"].startswith("converted 1")
+    assert "converted 1" in err
+
+
+def test_a_failed_setup_is_not_retried_on_every_run(tmp_path, monkeypatch):
+    from sdlc.brain import convert as conv
+    monkeypatch.setenv("HARRY_SDLC_TOOLS", str(tmp_path / "tools"))
+    calls = []
+    monkeypatch.setattr(conv, "_install", lambda root, py, timeout: calls.append(1) or
+                        {"status": "failed", "python": None, "detail": "no network"})
+    assert conv.setup()["status"] == "failed" and len(calls) == 1
+    again = conv.setup()
+    assert again["status"] == "failed" and "--setup" in again["detail"] and len(calls) == 1
+    conv.setup(force=True)
+    assert len(calls) == 2
