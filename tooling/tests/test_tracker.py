@@ -164,7 +164,13 @@ class FakeBoard:
 
 
 @pytest.fixture
-def env(tmp_path, monkeypatch):
+def langs():
+    """What `sdlc lang` answers per story. Empty: refused, as by an engine older than the command."""
+    return {}
+
+
+@pytest.fixture
+def env(tmp_path, monkeypatch, langs):
     statuses = {"S1": "deployed"}
 
     def fake_sdlc(prefix, *args):
@@ -174,6 +180,10 @@ def env(tmp_path, monkeypatch):
             if args[1] not in statuses:
                 raise RuntimeError("unknown")
             return {"status": statuses[args[1]]}
+        if args[0] == "lang":
+            if args[1] not in langs:
+                raise RuntimeError("invalid choice: 'lang'")
+            return {"ref": args[1], "lang": langs[args[1]]}
         raise AssertionError(args)
 
     board = FakeBoard([remote("c1", "AAA"), remote("c2", "BBB", lst="L0", labels=())])
@@ -213,7 +223,7 @@ def test_cli_full_cycle(env, capsys):
     _, out, _ = run(capsys, "push")
     assert out["applied"] is False and out["moves"][0]["to"] == "IN PROGRESS" and board.moved == []
     _, out, _ = run(capsys, "push", "--apply", "--comment")
-    assert board.moved == [("c1", "L2")] and "S1 (deployed)" in board.comments[0][1]
+    assert board.moved == [("c1", "L2")] and board.comments[0][1] == "Suivi SDLC : S1 (deployed) → IN PROGRESS"
     assert run(capsys, "push")[1]["moves"] == []            # idempotent
 
     _, out, _ = run(capsys, "show", "--state", "planned")
@@ -325,3 +335,32 @@ def test_card_accepts_a_card_url(env, capsys):
     run(capsys, "init")
     run(capsys, "card", "https://trello.com/c/AAA/12-login-broken")
     assert asked == ["AAA"]
+
+
+def _planned_card(capsys):
+    run(capsys, "init")
+    run(capsys, "pull")
+    run(capsys, "instructed", "AAA", "--fiche", "cards/AAA/fiche.md")
+    run(capsys, "decide", "AAA", "fix", "--review", "reviews/r.md")
+    run(capsys, "link", "AAA", "S1", "--epic", "E")
+
+
+@pytest.mark.parametrize("lang, comment", [
+    ("en", "SDLC tracking: S1 (deployed) → IN PROGRESS"),
+    ("fr", "Suivi SDLC : S1 (deployed) → IN PROGRESS"),
+])
+def test_the_card_comment_is_in_the_language_of_the_story_epic(env, langs, capsys, lang, comment):
+    _, board, _ = env
+    langs["S1"] = lang
+    _planned_card(capsys)
+    code, _, err = run(capsys, "push", "--apply", "--comment")
+    assert code == 0, err
+    assert board.comments == [("c1", comment)]
+
+
+def test_an_engine_without_sdlc_lang_still_gets_its_comment_in_french(env, capsys):
+    _, board, _ = env
+    _planned_card(capsys)
+    code, _, err = run(capsys, "push", "--apply", "--comment")
+    assert code == 0, err
+    assert board.comments == [("c1", "Suivi SDLC : S1 (deployed) → IN PROGRESS")]

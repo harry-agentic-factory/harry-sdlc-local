@@ -47,6 +47,19 @@ def _story_status(prefix: str | None):
     return status_of
 
 
+# The comment `push --comment` leaves on a card, in the language of the project (of its stories' epic).
+COMMENT = {"fr": "Suivi SDLC : {stories} → {to}", "en": "SDLC tracking: {stories} → {to}"}
+
+
+def _language(prefix: str | None, story: str) -> str:
+    """The language of the story's epic (`sdlc lang`); French when it cannot be read (an older engine)."""
+    try:
+        code = _sdlc(prefix, "lang", story).get("lang")
+    except (RuntimeError, json.JSONDecodeError):
+        return "fr"
+    return code if code in COMMENT else "fr"
+
+
 def _emit(obj) -> None:
     print(json.dumps(obj, indent=2, ensure_ascii=False))
 
@@ -187,7 +200,8 @@ def main(argv: list[str] | None = None) -> int:
                     t.save()
                     if a.comment:
                         stories = ", ".join(f"{s} ({st})" for s, st in m["stories"].items())
-                        src.comment(m["card"], f"Suivi SDLC : {stories} → {m['to']}")
+                        code = _language(a.project, next(iter(m["stories"]))) if m["stories"] else "fr"
+                        src.comment(m["card"], COMMENT[code].format(stories=stories, to=m["to"]))
             _emit({"applied": a.apply, **plan})
         elif a.cmd == "forget-push":
             _emit([t.forget_push(t.find(r)[0]) for r in a.refs])

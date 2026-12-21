@@ -108,6 +108,21 @@ DECISION_LOG_COLUMNS: dict[str, tuple[str, ...]] = {
 }
 
 
+# The journal entry of a forced catch-up (`set-status --force-reason`): its author, then its text.
+FORCED_CATCH_UP_ACTOR: dict[str, str] = {"fr": "harry (rattrapage)", "en": "harry (catch-up)"}
+FORCED_CATCH_UP: dict[str, str] = {
+    "fr": ("Statut rattrape de `{old}` a `{new}` sans passer par les etapes intermediaires.\n\n"
+           "Motif : {reason}\n\n"
+           "Ce rattrapage enregistre un fait deja survenu ; il ne vaut ni revue ni recette ni accept. Les etapes"
+           " sautees restent a jouer si elles portent une preuve (une revue manquante reste manquante)."),
+    "en": ("Status caught up from `{old}` to `{new}` without going through the steps in between.\n\n"
+           "Reason: {reason}\n\n"
+           "This catch-up records something that already happened; it is not a review, an acceptance test nor an"
+           " accept. The skipped steps still have to be done when they carry evidence (a missing review stays"
+           " missing)."),
+}
+
+
 def all_names(table: dict[str, str]) -> tuple[str, ...]:
     """Every language's name of one thing, the default language first."""
     return tuple(dict.fromkeys(table[lang] for lang in LANGS))

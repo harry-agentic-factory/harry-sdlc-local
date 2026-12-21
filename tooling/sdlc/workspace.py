@@ -32,6 +32,11 @@ def _scaffold(title: str, name: str, language: str = lang.DEFAULT_LANG) -> str:
 
 
 # The board of an epic: written once, read by nobody but people.
+_JOURNAL_HEADER = {
+    "fr": "# {story} — journal (le plus récent en premier)",
+    "en": "# {story} — journal (newest first)",
+}
+
 _INDEX_HEADER = {
     "fr": "| Story | Statut | MR | Déploiement |\n|---|---|---|---|\n",
     "en": "| Story | Status | MR | Deployment |\n|---|---|---|---|\n",
@@ -95,6 +100,31 @@ class Workspace:
         _write_if_absent(d / "_index.md", f"# {epic} — board\n\n{_INDEX_HEADER[lang.normalize_lang(language)]}")
         return d
 
+    def epic_language(self, epic: str) -> str:
+        """The language the epic was created in, read back from what `create_epic` wrote: the header of
+        `_index.md`, else the sections of `prd.md`. French when neither says (an epic of an older engine)."""
+        d = self.epic_dir(epic)
+        index = d / "_index.md"
+        if index.is_file():
+            rows = {line.strip() for line in index.read_text(encoding="utf-8").splitlines()}
+            for code, header in _INDEX_HEADER.items():
+                if header.splitlines()[0] in rows:
+                    return code
+        prd = d / "prd.md"
+        if prd.is_file():
+            heads = {line[3:].strip() for line in prd.read_text(encoding="utf-8").splitlines()
+                     if line.startswith("## ")}
+            for code in lang.LANGS:
+                own = set(lang.SECTIONS[code]["prd.md"]) - {
+                    s for other in lang.LANGS if other != code for s in lang.SECTIONS[other]["prd.md"]}
+                if heads & own:
+                    return code
+        return lang.DEFAULT_LANG
+
+    def story_language(self, story: str) -> str:
+        """The language of the story's epic (see `epic_language`)."""
+        return self.epic_language(self.load(story).epic)
+
     def create_story(self, ticket: Ticket) -> Path:
         d = self.story_dir(ticket.epic, ticket.id)
         d.mkdir(parents=True, exist_ok=True)
@@ -146,11 +176,17 @@ class Workspace:
         if sp is None:
             raise KeyError(f"ticket introuvable: {story}")
         p = sp.parent / "journal.md"
-        header = f"# {story} — journal (le plus récent en premier)"
+        # A new journal is titled in the epic's language; an existing one keeps its title (a document keeps
+        # the language it was written in).
+        header = _JOURNAL_HEADER[self.epic_language(sp.parent.parent.parent.name)].format(story=story)
         older = ""
         if p.exists():
-            rest = p.read_text(encoding="utf-8").split("\n", 1)   # retire la ligne d'en-tête
-            older = rest[1].strip() if len(rest) > 1 else ""
+            text = p.read_text(encoding="utf-8")
+            first, _, rest = text.partition("\n")   # la ligne d'en-tête
+            if first.startswith("# "):
+                header, older = first, rest.strip()
+            else:
+                older = text.strip()
         parts = [header, "", entry.strip()] + (["", older] if older else [])
         p.write_text("\n".join(parts).rstrip() + "\n", encoding="utf-8")
         return p

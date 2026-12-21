@@ -5,6 +5,7 @@ Toute la logique ici est déterministe → 100 % testable sans LLM.
 """
 from __future__ import annotations
 
+from . import lang
 from .board import Board, NullBoard
 from .graph import next_actionable
 from .status import DONE_STATES, crosses_review, validate_transition
@@ -30,6 +31,17 @@ class Sdlc:
         return t
 
     # --- lecture (sdlc_get_ticket / list_backlog / next) ---
+    def language(self, ref: str) -> dict:
+        """The language of an epic, or of the epic of a story: what a tool writing for the project (a tracker
+        comment, a journal entry) writes in."""
+        if self.ws._find_status(ref) is not None:
+            epic = self.ws.load(ref).epic
+        elif self.ws.epic_dir(ref).is_dir():
+            epic = ref
+        else:
+            raise KeyError(f"ni story ni épic : {ref}")
+        return {"ref": ref, "epic": epic, "lang": self.ws.epic_language(epic)}
+
     def get_ticket(self, story: str) -> dict:
         t = self.ws.load(story)
         return {
@@ -74,14 +86,12 @@ class Sdlc:
         self.ws.save(t)
         self.board.set_status(story, new)     # miroir
         if force_reason is not None:
+            # Written in the language of the story's epic, like every other document of the project.
+            code = self.ws.epic_language(t.epic)
             self.journal(
                 story,
-                f"Statut rattrape de `{old}` a `{new}` sans passer par les etapes"
-                f" intermediaires.\n\nMotif : {force_reason.strip()}\n\n"
-                "Ce rattrapage enregistre un fait deja survenu ; il ne vaut ni revue ni recette"
-                " ni accept. Les etapes sautees restent a jouer si elles portent une preuve"
-                " (une revue manquante reste manquante).",
-                actor="harry (rattrapage)",
+                lang.FORCED_CATCH_UP[code].format(old=old, new=new, reason=force_reason.strip()),
+                actor=lang.FORCED_CATCH_UP_ACTOR[code],
             )
         return t
 
