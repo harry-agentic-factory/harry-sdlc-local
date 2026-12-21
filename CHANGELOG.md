@@ -45,6 +45,8 @@ release section header is exactly `## [X.Y.Z] - YYYY-MM-DD` (its body is the tex
   credentials, and records a card-only investigation with `tracker instructed`.
 
 ### Fixed
+- Le paquet `harry-sdlc` (wheel, sdist) embarque aussi le paquet `tracker` et la commande `tracker` : une
+  installation par pip ne donnait que `sdlc`, et les commandes `/bugs-*` n'avaient rien à appeler.
 - `set-status --force-reason` : un rattrapage qui passe l'arête `implemented → reviewed` exige le contrôle du diff
   (`sdlc check-level`) d'une feature en process allégé, comme le chemin normal ; le refus ne nomme
   `--force-reason` que là où il passerait.
