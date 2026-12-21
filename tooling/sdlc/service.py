@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from .board import Board, NullBoard
 from .graph import next_actionable
-from .status import DONE_STATES, validate_transition
+from .status import DONE_STATES, crosses_review, validate_transition
 from .workspace import Ticket, Workspace
 
 
@@ -64,8 +64,10 @@ class Sdlc:
         t = self.ws.load(story)
         old = t.status
         validate_transition(old, new, force_reason)   # garde-fou state-machine
-        if old == "implemented" and new == "reviewed":
-            # process allégé : pas de revue avant le contrôle du diff (`sdlc check-level`)
+        if crosses_review(old, new):
+            # process allégé : pas de revue avant le contrôle du diff (`sdlc check-level`). Un rattrapage
+            # qui saute la revue (`implemented -> deployed --force-reason`) passe la même arête : le
+            # contrôle reste dû, sinon le motif d'un rattrapage suffirait à l'éviter.
             from .level_check import require_check_before_review
             require_check_before_review(self.ws.root, t.epic, story)
         t.status = new
