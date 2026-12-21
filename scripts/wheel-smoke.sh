@@ -35,11 +35,11 @@ names = zipfile.ZipFile(wheel).namelist()
 info = f"harry_sdlc-{expected}.dist-info/"
 def fail(msg):
     print(f"wheel_smoke_failed: {msg}", file=sys.stderr); sys.exit(1)
-extra = [n for n in names if not (n.startswith(("sdlc/", "tracker/")) or n.startswith(info))]
+extra = [n for n in names if not (n.startswith("sdlc/") or n.startswith(info))]
 if extra:
-    fail(f"unexpected entries outside sdlc/, tracker/ and {info}: {extra}")
+    fail(f"unexpected entries outside sdlc/ and {info}: {extra}")
 for required in ("sdlc/_version.py", "sdlc/py.typed", "sdlc/migrations/__init__.py",
-                 "sdlc/brain/__init__.py", "sdlc/runws/__init__.py", "tracker/__init__.py"):
+                 "sdlc/brain/__init__.py", "sdlc/runws/__init__.py"):
     if required not in names:
         fail(f"missing {required}")
 cached = [n for n in names if "__pycache__" in n or n.endswith(".pyc")]
@@ -59,8 +59,6 @@ if re.search(r"^Requires-Dist:", meta, re.M):
 entry_points = z.read(info + "entry_points.txt").decode()
 if not re.search(r"^sdlc = sdlc\.cli:main$", entry_points, re.M):
     fail("console script 'sdlc = sdlc.cli:main' missing")
-if not re.search(r"^tracker = tracker\.cli:main$", entry_points, re.M):
-    fail("console script 'tracker = tracker.cli:main' missing")
 PY
 
 # 2. Install in an empty venv, offline.
@@ -83,8 +81,6 @@ for args in "-h" "brain -h" "run -h" "doc -h" "clone -h"; do
   # shellcheck disable=SC2086
   "$work/venv/bin/sdlc" $args >/dev/null || fail "sdlc $args exit code"
 done
-# the /bugs-* commands call `tracker`: a pip-installed engine must have it too
-"$work/venv/bin/tracker" -h >/dev/null || fail "tracker -h exit code"
 brain_help="$("$work/venv/bin/sdlc" brain -h)"
 for sub in normalize lint diff history snapshot; do
   case "$brain_help" in *"$sub"*) ;; *) fail "sdlc brain -h does not list '$sub'" ;; esac

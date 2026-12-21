@@ -12,20 +12,19 @@ license = "MIT"
 
 [project.scripts]
 sdlc = "sdlc.cli:main"
-tracker = "tracker.cli:main"
 
 # The version has a single source: the VERSION file at the repository root (see hatch_build.py).
 [tool.hatch.metadata.hooks.custom]
 
 [tool.hatch.build.targets.wheel]
-packages = ["sdlc", "tracker"]
+packages = ["sdlc"]
 exclude = ["**/__pycache__", "**/*.pyc"]
 
 # Wheel only: generates sdlc/_version.py (never written in the source tree).
 [tool.hatch.build.targets.wheel.hooks.custom]
 
 [tool.hatch.build.targets.sdist]
-only-include = ["sdlc", "tracker", "pyproject.toml", "hatch_build.py"]
+only-include = ["sdlc", "pyproject.toml", "hatch_build.py"]
 exclude = ["**/__pycache__", "**/*.pyc", "sdlc/_version.py"]
 
 # The sdist carries VERSION so that the wheel built from the unpacked sdist reads it.
