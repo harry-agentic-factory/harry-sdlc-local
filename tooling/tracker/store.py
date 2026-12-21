@@ -85,16 +85,16 @@ class Tracker:
         cfg_path = root / "config.json"
         if not cfg_path.exists():
             raise FileNotFoundError(f"{cfg_path} missing — run `tracker --project <P> init` first")
-        config = json.loads(cfg_path.read_text())
+        config = json.loads(cfg_path.read_text(encoding="utf-8"))
         links_path = root / "links.json"
-        links = json.loads(links_path.read_text()) if links_path.exists() else {
+        links = json.loads(links_path.read_text(encoding="utf-8")) if links_path.exists() else {
             "schemaVersion": SCHEMA_VERSION, "lastPull": None, "cards": {}}
         return cls(root, config, links)
 
     def save(self) -> None:
         self.root.mkdir(parents=True, exist_ok=True)
         (self.root / "links.json").write_text(
-            json.dumps(self.links, indent=2, ensure_ascii=False, sort_keys=True) + "\n")
+            json.dumps(self.links, indent=2, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
 
     @staticmethod
     def build_config(tracker_block: dict) -> dict:

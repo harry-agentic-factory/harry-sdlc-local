@@ -13,17 +13,22 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .store import DECISIONS, STATES, Tracker
+from .store import DECISIONS, STATES, Tracker, card_ref
 from .trello import TrelloError, source_for
 
 TRACKER_DIR = "_tracker"
 
 
 def _sdlc(prefix: str | None, *args: str) -> dict:
-    cmd = [os.environ.get("SDLC_BIN", "sdlc")]
+    # The `sdlc` module of THIS engine, run by THIS interpreter: `tracker` and `sdlc` ship side by side
+    # (same PYTHONPATH from bin/tracker, same wheel). Running the `sdlc` command from PATH instead failed on
+    # Windows, where CreateProcess cannot start the extension-less bash launcher, and could pick up another
+    # engine copy. SDLC_BIN still overrides it.
+    cmd = [os.environ["SDLC_BIN"]] if os.environ.get("SDLC_BIN") else [sys.executable, "-m", "sdlc.cli"]
     if prefix:
         cmd += ["--project", prefix]
-    out = subprocess.run(cmd + list(args), capture_output=True, text=True)
+    out = subprocess.run(cmd + list(args), capture_output=True, text=True, encoding="utf-8",
+                         env={**os.environ, "PYTHONUTF8": "1"})
     if out.returncode != 0:
         raise RuntimeError(f"sdlc {' '.join(args)} failed: {out.stderr.strip()[:300]}")
     return json.loads(out.stdout)
@@ -55,7 +60,8 @@ def cmd_init(a) -> dict:
     if not block:
         raise SystemExit("the manifest has no `tracker` block: write <workspace>/_tracker/config.json by hand")
     root.mkdir(parents=True, exist_ok=True)
-    cfg_path.write_text(json.dumps(Tracker.build_config(block), indent=2, ensure_ascii=False) + "\n")
+    cfg_path.write_text(json.dumps(Tracker.build_config(block), indent=2, ensure_ascii=False) + "\n",
+                        encoding="utf-8")
     t = Tracker.load(root)
     t.save()
     return {"root": str(root), "config": "written", "board": t.config.get("board"),
@@ -65,11 +71,12 @@ def cmd_init(a) -> dict:
 def _ignore_in_workspace(workspace: Path) -> str:
     """`_tracker/` is working storage, rewritten on every run: keep it out of the data repo."""
     gitignore = workspace / ".gitignore"
-    text = gitignore.read_text() if gitignore.exists() else ""
+    text = gitignore.read_text(encoding="utf-8") if gitignore.exists() else ""
     if any(line.strip() in (f"{TRACKER_DIR}/", TRACKER_DIR, f"/{TRACKER_DIR}/") for line in text.splitlines()):
         return "already ignored"
     sep = "" if not text or text.endswith("\n") else "\n"
-    gitignore.write_text(f"{text}{sep}\n# Tracker bridge working storage (local, not versioned)\n{TRACKER_DIR}/\n")
+    gitignore.write_text(f"{text}{sep}\n# Tracker bridge working storage (local, not versioned)\n{TRACKER_DIR}/\n",
+                         encoding="utf-8")
     return "added"
 
 
@@ -136,7 +143,7 @@ def main(argv: list[str] | None = None) -> int:
             _emit(rows | {"lastPull": t.links["lastPull"]})
         elif a.cmd == "card":
             src = source_for(t.config)
-            card = src.card(a.ref)
+            card = src.card(card_ref(a.ref))   # the help promises a URL works too
             if a.download:
                 dest = root / "cards" / card["shortLink"] / "attachments"
                 for att in card["attachments"]:
@@ -173,11 +180,14 @@ def main(argv: list[str] | None = None) -> int:
                 lists = t.config["lists"]
                 for m in plan["moves"]:
                     src.move(m["card"], lists[m["to"]])
+                    # Recorded as soon as the board has it: a later failure (next card, the comment) must not
+                    # leave a card moved on the board and unknown here, or a human moving it back would no
+                    # longer read as `sent-back-by-human`.
+                    t.mark_pushed(m["card"], m["to"])
+                    t.save()
                     if a.comment:
                         stories = ", ".join(f"{s} ({st})" for s, st in m["stories"].items())
                         src.comment(m["card"], f"Suivi SDLC : {stories} → {m['to']}")
-                    t.mark_pushed(m["card"], m["to"])
-                t.save()
             _emit({"applied": a.apply, **plan})
         elif a.cmd == "forget-push":
             _emit([t.forget_push(t.find(r)[0]) for r in a.refs])

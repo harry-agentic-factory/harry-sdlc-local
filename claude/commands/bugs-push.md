@@ -21,7 +21,7 @@ TNR verte, stories en `done`. Le tracker n'envoie une carte en « à valider » 
 
 | Signal | Sens | Proposition |
 |---|---|---|
-| `reporter-accepted` | le rapporteur a mis la carte en validée alors que la story est `recette_ok` | `sdlc set-status <STORY> accepted` + journal « accepté par le rapporteur sur le tracker » — **sur accord humain** |
+| `reporter-accepted` | le rapporteur a mis la carte en validée ; ses stories sont `done` (une carte n'atteint « à valider » qu'à `done`) | rien à changer dans la SDLC : consigne-le dans le journal de chaque story (`sdlc journal <STORY> --entry "validé par le rapporteur sur le tracker"`) — **sur accord humain** |
 | `sent-back-by-human` | on l'avait avancée, un humain l'a remise en arrière | lis ses derniers commentaires (`tracker card <ref>`) : re-test KO ? → propose `/investigate <ref>` ou un retour en fix (`sdlc reject`). Si c'était un **recul volontaire** de notre part (poussée trop tôt), `tracker forget-push <ref…>` puis re-calcule. |
 | `card-ahead-of-story` | la carte est plus loin que la story | demande à l'humain : carte déplacée à la main par erreur, ou story à faire avancer ? |
 | `unknown-story` | une story liée est introuvable dans la SDLC | montre-la ; ne corrige rien seul |

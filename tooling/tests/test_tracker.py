@@ -246,3 +246,82 @@ def test_cli_unknown_card_is_a_clean_error(env, capsys):
     run(capsys, "init")
     code, _, err = run(capsys, "show", "ZZZ")
     assert code == 2 and "unknown" in json.loads(err)["error"]
+
+
+# ---- review fixes -----------------------------------------------------------------------------------------
+def test_a_push_that_fails_halfway_keeps_what_it_already_moved(env, capsys):
+    """Card 1 moved on the board, card 2 failed: card 1 must be recorded as pushed, or a human moving it back
+    later is no longer read as `sent-back-by-human`."""
+    root, board, statuses = env
+    from tracker.trello import TrelloError
+    statuses["S2"] = "deployed"
+    board.cards = [remote("c1", "AAA"), remote("c3", "CCC")]
+    run(capsys, "init")
+    run(capsys, "pull")
+    for short, story in (("AAA", "S1"), ("CCC", "S2")):
+        run(capsys, "decide", short, "fix")
+        run(capsys, "link", short, story)
+    real_move = board.move
+
+    def move(cid, lid):
+        if cid == "c3":
+            raise TrelloError("Trello PUT /cards/c3 -> HTTP 500")
+        real_move(cid, lid)
+    board.move = move
+    code, _, err = run(capsys, "push", "--apply")
+    assert code == 2 and "HTTP 500" in json.loads(err)["error"]
+    assert board.moved == [("c1", "L2")]
+    shown = {c["shortLink"]: c for c in run(capsys, "show", "--state", "planned")[1]}
+    assert shown["AAA"]["lastPushedList"] == "IN PROGRESS"
+    assert shown["CCC"].get("lastPushedList") is None
+
+
+@pytest.mark.parametrize("api,ref", [
+    ("api.trello.com/1", "AAA"),              # no scheme: urllib's error message is the whole URL
+    ("https://api.trello.com/1", "abc def"),  # a space in a card ref typed by a human
+])
+def test_a_malformed_url_never_prints_the_credentials(tmp_path, monkeypatch, api, ref):
+    from tracker.trello import TrelloError, TrelloSource
+    creds = tmp_path / "trello.json"
+    creds.write_text(json.dumps({"apikey": "KEY-1234567890", "token": "TOKEN-0987654321"}))
+    src = TrelloSource({"api": api, "board": "B", "credentials": str(creds)})
+    seen = []
+
+    def urlopen(req, timeout):
+        seen.append(req.full_url)
+        raise ValueError(f"unknown url type: {req.full_url!r}")   # what urllib raises on a malformed URL
+    monkeypatch.setattr("urllib.request.urlopen", urlopen)
+    with pytest.raises(TrelloError) as e:
+        src.card(ref)
+    assert "KEY-1234567890" not in str(e.value) and "TOKEN-0987654321" not in str(e.value)
+    assert "invalid URL" in str(e.value)
+    if seen:   # a URL with no scheme is refused while the request is built, before any network call
+        assert " " not in seen[0].split("?")[0]   # the ref is quoted inside its path segment
+
+
+def test_sdlc_is_run_from_this_engine_not_from_path(monkeypatch):
+    """`subprocess.run(["sdlc", ...])` cannot start the bash launcher on Windows, and may find another engine."""
+    import subprocess
+    import sys
+    calls = []
+
+    class Done:
+        returncode, stdout, stderr = 0, '{"workspace": "/w"}', ""
+    monkeypatch.delenv("SDLC_BIN", raising=False)
+    monkeypatch.setattr(subprocess, "run", lambda cmd, **kw: calls.append((cmd, kw)) or Done())
+    assert cli._sdlc("DEMO", "config") == {"workspace": "/w"}
+    cmd, kw = calls[0]
+    assert cmd == [sys.executable, "-m", "sdlc.cli", "--project", "DEMO", "config"]
+    assert kw["env"]["PYTHONUTF8"] == "1" and kw["encoding"] == "utf-8"
+    monkeypatch.setenv("SDLC_BIN", "/opt/sdlc")
+    cli._sdlc(None, "config")
+    assert calls[1][0] == ["/opt/sdlc", "config"]
+
+
+def test_card_accepts_a_card_url(env, capsys):
+    root, board, _ = env
+    asked = []
+    board.card = lambda ref: asked.append(ref) or {"id": "c1", "shortLink": "AAA", "attachments": []}
+    run(capsys, "init")
+    run(capsys, "card", "https://trello.com/c/AAA/12-login-broken")
+    assert asked == ["AAA"]

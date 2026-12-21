@@ -126,12 +126,14 @@ mkdir -p "$CLA/agents" "$CLA/commands" "$CLA/workflows" "$CLA/skills" "$CLA/sdlc
 # engine_sdlc_link <link path>: 0 when the link value is <root>/bin/sdlc and <root> (resolved from the link's
 # folder when the value is relative) is an engine copy, with VERSION and claude/. A link of a package manager
 # (Homebrew: ../Cellar/<formula>/<v>/bin/sdlc) has the same suffix but no such root: it is never managed.
-engine_sdlc_link() {
-  local value root
+engine_sdlc_link() { engine_bin_link "$1" sdlc; }
+# engine_bin_link <link path> <command>: the same test for any command of the engine's bin/ (sdlc, tracker).
+engine_bin_link() {
+  local value root cmd=$2
   [ -L "$1" ] || return 1
   value="$(readlink "$1")"
-  case "$value" in */bin/sdlc) ;; *) return 1 ;; esac
-  root="${value%/bin/sdlc}"
+  case "$value" in */bin/"$cmd") ;; *) return 1 ;; esac
+  root="${value%/bin/$cmd}"
   case "$root" in /*) ;; *) root="$(dirname "$1")/$root" ;; esac
   [ -f "$root/VERSION" ] && [ -d "$root/claude" ]
 }
@@ -142,7 +144,9 @@ manage_link() {
   if [ -L "$dst" ]; then
     existing="$(readlink "$dst")"
     [ "$existing" = "$value" ] && return 0
-    if [ "$suffix" = bin/sdlc ] && ! engine_sdlc_link "$dst"; then
+    # A command link (bin/sdlc, bin/tracker) is taken over only when it points into an engine copy: a
+    # `tracker` from another package also ends with /bin/tracker, and must be left alone.
+    if [ "${suffix#bin/}" != "$suffix" ] && ! engine_bin_link "$dst" "${suffix#bin/}"; then
       warn "skipped (not managed, not an engine copy): $dst -> $existing"
       return 0
     fi
