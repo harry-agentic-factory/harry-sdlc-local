@@ -9,11 +9,11 @@ from __future__ import annotations
 
 import json
 import re
-import subprocess
 from pathlib import Path
 
 import pytest
 
+from conftest import NO_BASE, branch_diff
 from sdlc import gates
 from test_gates import run, snapshot, verdict_text  # noqa: F401 -- shared fixtures and `run`
 
@@ -207,8 +207,9 @@ def test_ac7_a_review_without_the_section_passes(tmp_path, run):
 
 def test_ac7_the_gate_tests_and_their_fixtures_are_untouched():
     """Backwards compatibility is an assertion on the diff, not a feeling."""
-    diff = subprocess.run(["git", "-C", str(REPO), "diff", "--name-only", "origin/main...HEAD"],
-                          capture_output=True, text=True, check=True).stdout.splitlines()
+    diff = branch_diff(REPO, "--name-only")
+    if diff is None:
+        pytest.skip(NO_BASE)
     assert diff, "denominator: an empty diff would make this control say nothing"
     for kept in ("tooling/tests/test_gates.py", "tooling/tests/test_gate_roles.py",
                  "tooling/tests/fixtures/gate_roles/review-feature.md"):

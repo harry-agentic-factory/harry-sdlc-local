@@ -256,15 +256,20 @@ def test_nothing_nominative_in_what_this_story_adds(tmp_path):
             if not line.rstrip().endswith("# detector") and pattern.search(line)]
     assert hits == [], f"the engine repository is public: {hits}"
     assert len(lines) > 200, f"denominator: {len(lines)} lines read across {len(files)} files"
-    added = [l[1:] for l in _branch_adds(repo) if not l.rstrip().endswith("# detector")]
-    assert [l for l in added if pattern.search(l)] == [], "what the branch adds is public too"
-    assert len(added) > 300, f"denominator: {len(added)} lines added by the branch"
+    _refuse_nominative_lines_added_by_the_branch(repo, pattern)
     assert pattern.search("Anis Bessa AISDLC-LOT-1a"), "the pattern must be able to match at all"  # detector
 
 
-def _branch_adds(repo: Path) -> list[str]:
-    """The lines this branch adds, so a pre-existing line of an untouched module is not blamed on it."""
-    import subprocess
-    diff = subprocess.run(["git", "-C", str(repo), "diff", "--unified=0", "origin/main...HEAD"],
-                          capture_output=True, text=True, check=True).stdout.splitlines()
-    return [l for l in diff if l.startswith("+") and not l.startswith("+++")]
+def _refuse_nominative_lines_added_by_the_branch(repo: Path, pattern) -> None:
+    """The lines the branch ADDS, so a pre-existing line of an untouched module is not blamed on it.
+
+    Skipped, loudly, when the clone holds no base to compare with: a shallow checkout fetches the head
+    alone, and an empty diff would read as "nothing added" and report green."""
+    from conftest import NO_BASE, branch_diff
+    diff = branch_diff(repo, "--unified=0")
+    if diff is None:
+        pytest.skip(NO_BASE)
+    added = [l[1:] for l in diff
+             if l.startswith("+") and not l.startswith("+++") and not l.rstrip().endswith("# detector")]
+    assert [l for l in added if pattern.search(l)] == [], "what the branch adds is public too"
+    assert len(added) > 300, f"denominator: {len(added)} lines added by the branch"
