@@ -233,15 +233,20 @@ def test_an_unknown_lot_is_refused_by_name(tmp_path, run):
 def test_nothing_nominative_in_what_this_story_adds(tmp_path):
     """The engine repository is public.
 
-    Scope, declared: the two files this story adds. The lines that CARRY the detection pattern are skipped,
-    and its witness, are skipped; their count is asserted, so the exclusion cannot silently grow. Wider scopes are out:
-    four modules of the package already name a ticket id, which predates this story.
+    Scope, declared: the files these stories add, plus every line this branch ADDS to any other file.
+    The lines that carry the detection pattern are skipped, and its witness; their count is asserted, so
+    the exclusion cannot silently grow. Whole modules of the package stay out of scope: five of their
+    lines name a ticket id, which predates these stories and is tracked as its own item.
     """
     import re
     repo = Path(__file__).resolve().parents[2]
     pattern = re.compile(r"\b(anis|bessa|sinda|kefi|radhouane|bousnina|harington|nearteam|talenteo)\b"  # detector
                          r"|\b(AISDLC|HIA|MCP)-[0-9A-Za-z]", re.I)                                      # detector
-    files = [repo / "tooling" / "sdlc" / "lot_gap.py", Path(__file__)]
+    files = [repo / "tooling" / "sdlc" / "lot_gap.py", Path(__file__),
+             repo / "tooling" / "tests" / "test_review_executes.py",
+             repo / "claude" / "agents" / "harry-archi.md",
+             repo / "claude" / "commands" / "validate-spec-func.md",
+             repo / "claude" / "commands" / "validate-spec-tech.md"]
     assert all(f.is_file() for f in files), "the control must have read something"
     lines = [(f.name, i, line) for f in files
              for i, line in enumerate(f.read_text().splitlines(), 1)]
@@ -251,4 +256,15 @@ def test_nothing_nominative_in_what_this_story_adds(tmp_path):
             if not line.rstrip().endswith("# detector") and pattern.search(line)]
     assert hits == [], f"the engine repository is public: {hits}"
     assert len(lines) > 200, f"denominator: {len(lines)} lines read across {len(files)} files"
+    added = [l[1:] for l in _branch_adds(repo) if not l.rstrip().endswith("# detector")]
+    assert [l for l in added if pattern.search(l)] == [], "what the branch adds is public too"
+    assert len(added) > 300, f"denominator: {len(added)} lines added by the branch"
     assert pattern.search("Anis Bessa AISDLC-LOT-1a"), "the pattern must be able to match at all"  # detector
+
+
+def _branch_adds(repo: Path) -> list[str]:
+    """The lines this branch adds, so a pre-existing line of an untouched module is not blamed on it."""
+    import subprocess
+    diff = subprocess.run(["git", "-C", str(repo), "diff", "--unified=0", "origin/main...HEAD"],
+                          capture_output=True, text=True, check=True).stdout.splitlines()
+    return [l for l in diff if l.startswith("+") and not l.startswith("+++")]

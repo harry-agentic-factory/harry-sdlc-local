@@ -50,6 +50,10 @@ class Gate:
     review_kind: str
     verdict_kind: str
     roles: tuple[str, ...] = ()
+    # Whether the review of this gate rereads the acceptance criteria of a spec, one by one. A property of its
+    # own: `roles` says who signs, which is a different question and would turn this control off in silence the
+    # day a spec gate gains a second signer.
+    reviews_criteria: bool = True
 
     def verdict_kind_for(self, role: str | None) -> str:
         return f"{self.verdict_kind}_{role}" if role else self.verdict_kind
@@ -61,7 +65,8 @@ GATES: dict[str, Gate] = {
     "spec_tech": Gate("spec_tech", "validate-spec-tech", Status.SPEC_TECH.value, Status.SPEC_VALIDATED.value,
                       "review-spec-tech.md", "review_spec_tech", "review_spec_tech_verdict"),
     "feature": Gate("feature", "validate-feature", Status.SPEC_VALIDATED.value, Status.FEATURE_VALIDATED.value,
-                    "review-feature.md", "review_feature", "review_feature_verdict", roles=("po", "techlead")),
+                    "review-feature.md", "review_feature", "review_feature_verdict", roles=("po", "techlead"),
+                    reviews_criteria=False),
 }
 
 OUTCOMES = ("validated", "validated_with_reserves", "returned", "bypassed")
@@ -212,6 +217,130 @@ def findings_for_role(text: str, role: str | None) -> dict[str, str]:
         return findings
     roles = review_roles(text)
     return {f: s for f, s in findings.items() if role in roles.get(f, GATE_ROLES)}
+
+
+# --- the criteria a review played ------------------------------------------------------------------------------
+# A review of a spec states, criterion by criterion, what playing it against the CURRENT code returned. A
+# criterion already `vert` proves nothing and owes a finding -- by rule, rather than when a reader happens to
+# have the intuition of the trap. The four labels are a contract and are never translated, as the process
+# levels are.
+
+# `## Must-validate joués` / `## Must-validate played` (every language, lang.PLAYED_CRITERIA)
+_PLAYED_HEADING = re.compile(r"^##\s+Must-validate\s+(?:jou[ée]s?|played)\b", re.I)
+_PLAYED_HEADERS = frozenset({"critère", "critere", "criterion", "ac", "#"})
+_SEPARATOR_CELL = re.compile(r"^:?-{2,}:?$")
+_INNER_SPACES = re.compile(r"\s+")
+_CODE_SPAN = re.compile(r"`[^`]+`")
+_FIGURE = re.compile(r"\d")
+_CARRYING_FINDING = re.compile(r"\b([BMmSH]\d+)\b")
+CRITERION_REFUSED = "criterion_proves_nothing"
+
+
+@dataclass(frozen=True)
+class PlayedCriterion:
+    """One row of `## Must-validate joués`: the criterion, how it was played, its state, what carries it."""
+
+    id: str
+    how: str
+    state: str
+    proof: str
+
+
+def played_criteria(text: str) -> list[PlayedCriterion]:
+    """The rows of the review's `## Must-validate joués` table; empty when it carries no such section.
+
+    The state is normalised (lowercase, accents kept, inner spaces collapsed) and matched by EQUALITY further
+    down: `vert attendu` CONTAINS `vert`, and a substring match would turn every expected green into a green
+    that owes a finding."""
+    rows: list[PlayedCriterion] = []
+    inside = False
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("## "):
+            inside = bool(_PLAYED_HEADING.match(stripped))
+            continue
+        if not inside or not stripped.startswith("|"):
+            continue
+        cells = _row_cells(stripped)
+        if all(_SEPARATOR_CELL.match(c) for c in cells if c):
+            continue
+        if _header_name(cells[0]) in _PLAYED_HEADERS:
+            continue
+        cells += [""] * (4 - len(cells))
+        rows.append(PlayedCriterion(id=cells[0].strip("`*_ ").strip(), how=cells[1],
+                                    state=_INNER_SPACES.sub(" ", cells[2]).strip().lower(), proof=cells[3]))
+    return rows
+
+
+def current_findings(text: str) -> dict[str, str]:
+    """The findings of the review's CURRENT round: those of its newest `## Revue ciblée` section when it has
+    one, every finding otherwise.
+
+    Ids are never reused, so a `vert` carried by an id of an earlier round is a table copied from that round
+    instead of replayed against the corrected code."""
+    out: dict[str, str] = {}
+    seen = inside = False
+    for line in text.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("## "):
+            if not _TARGETED.match(stripped):
+                inside = False
+            elif seen:
+                break
+            else:
+                seen = inside = True
+            continue
+        m = _FINDING_ROW.match(stripped) if inside else None
+        if m:
+            out[m.group(1)] = m.group(1)[0]
+    return out if seen else review_findings(text)
+
+
+def _red_fault(c: PlayedCriterion, findings: dict[str, str]) -> str | None:
+    return None if c.proof else "est `rouge` sans `preuve` de ce qu'il a rendu"
+
+
+def _expected_green_fault(c: PlayedCriterion, findings: dict[str, str]) -> str | None:
+    if _CODE_SPAN.search(c.proof) and _FIGURE.search(_CODE_SPAN.sub(" ", c.proof)):
+        return None
+    return ("est `vert attendu` sans `justification` portant une commande (entre `…`) et un chiffre hors "
+            "d'elle")
+
+
+def _unplayable_fault(c: PlayedCriterion, findings: dict[str, str]) -> str | None:
+    return None if c.proof else "est `non jouable` sans `raison`, ni ce qui le rendra jouable"
+
+
+def _green_fault(c: PlayedCriterion, findings: dict[str, str]) -> str | None:
+    carrying = _CARRYING_FINDING.findall(c.proof)
+    if not carrying:
+        return "est `vert` sans `constat` : sa colonne `Preuve` porte l'id du constat qui le relève"
+    fid = carrying[0]
+    if fid[0] == "H":  # the guard should `_FINDING_ROW` ever widen: it cannot yield an `H` id today
+        return (f"est `vert` porté par `{fid}`, un ajout humain du verdict : il faut un `constat` de la revue, "
+                f"de gravité `M` ou `B`")
+    if fid not in findings:
+        return f"est `vert` mais cette version de la revue ne pose aucun `constat` `{fid}`"
+    if severity_of(fid) not in ("high", "medium"):
+        return (f"est `vert` porté par `{fid}`, de gravité mineure : il faut un `constat` de gravité `M` ou "
+                f"`B` — un critère qui ne prouve rien laisse passer une régression entière")
+    return None
+
+
+_PLAYED_RULES = {"rouge": _red_fault, "vert": _green_fault, "vert attendu": _expected_green_fault,
+                 "non jouable": _unplayable_fault}
+
+
+def _refuse_criteria_that_prove_nothing(rel: str, rtext: str, findings: dict[str, str], g: Gate) -> None:
+    """Refuse a review of a spec whose played criteria prove nothing. Reads only: nothing is written yet."""
+    if not g.reviews_criteria:
+        return
+    for c in played_criteria(rtext):
+        rule = _PLAYED_RULES.get(c.state)
+        fault = rule(c, findings) if rule else (
+            f"porte l'état « {c.state} », inconnu : attendu `rouge`, `vert`, `vert attendu` ou `non jouable`")
+        if fault:
+            raise GateRefused(f"{rel}: `## Must-validate joués` — {c.id} {fault}", CRITERION_REFUSED)
 
 
 # --- process level (proportion) --------------------------------------------------------------------------------
@@ -506,6 +635,7 @@ def check_verdict(root: str | Path, path: str, gate: str, target: str, review: s
                           f"'{version or '?'}' — both are required and must match (process the targeted "
                           f"re-review first)", "stale_verdict")
     all_findings = review_findings(rtext)
+    _refuse_criteria_that_prove_nothing(rrel, rtext, current_findings(rtext), g)
     # A review that states its findings as sections rather than the mandated `## Constats` table yields
     # nothing here, and every decision then looks "unknown" -- which blames the verdict for the review's
     # shape. Measured once: a 47-finding review listed all 47 as unknown ids. Say what is actually wrong.

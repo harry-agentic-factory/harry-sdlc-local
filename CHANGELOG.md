@@ -36,6 +36,16 @@ Kit Brain (`sdlc brain init|convert|score|judge|grade`, skill `tech-brain`, comm
   signée**, jamais agrégé. Un lot sans signature est **refusé** (`lot_not_signed`), il ne rend pas un relevé
   vide : un écart sans référentiel n'est pas « zéro écart ».
 
+- **La revue d'une spec joue ses critères** : une revue de gate `spec_func` ou `spec_tech` gagne une section
+  `## Must-validate joués`, entre `## Synthèse` et `## Constats`, où chaque critère d'acceptation relu porte
+  l'état qu'il rend contre le code **courant**. Quatre états : `rouge` (il mord, sa preuve est exigée), `vert`
+  (il ne prouve rien : un **constat** de gravité `M` ou `B` est exigé, nommément, pas par comptage),
+  `vert attendu` (non-régression : une commande et un chiffre hors d'elle), `non jouable` (sa raison). Un seul
+  code de refus, `criterion_proves_nothing`, levé **avant toute écriture**. Un `vert` d'une **revue ciblée**
+  doit être porté par un constat **de cette version** : une table recopiée d'une ronde antérieure est refusée.
+  La section est **optionnelle** — une revue qui n'en porte pas reste valide, et la gate `feature` n'en lit
+  aucune (`Gate.reviews_criteria`).
+
 ### Changed
 
 - **Rupture de format de la signature d'un lot** : `members` passe de `story -> "<blob>,<blob>"` à

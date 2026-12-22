@@ -114,6 +114,19 @@ Tu ne modifies ni les specs, ni le verdict, ni l'état SDLC.
   (obligatoire, 1 à la création), `reviewer: harry-archi`, `date`.
 - **`## Synthèse`** : recommandation globale `validate | validate_with_reserves | return`, compte par gravité, ce
   que tu as lu (docs, code à quel commit, Brain).
+- **`## Must-validate joués`** (gates de spec) : tu **joues** chaque critère d'acceptation de la spec relue contre
+  l'état **courant** du code, et tu rends son état. Quatre états, un seul par ligne :
+  - `rouge` — le critère mord, il prouvera quelque chose ; la colonne `Preuve` dit ce qu'il a rendu ;
+  - `vert` — il ne prouve rien : c'est un **constat** de ta revue (`M` au minimum, `B` s'il était le seul à
+    couvrir son comportement), et la colonne `Preuve` porte **l'id de ce constat** ;
+  - `vert attendu` — non-régression : le vert **est** la preuve recherchée ; la `Preuve` porte une **commande**
+    (entre `` ` ``) et un **chiffre** hors d'elle ;
+  - `non jouable` — avec la **raison** et ce qui le rendra jouable.
+
+  La gate **refuse** la revue dont une ligne enfreint cela (`criterion_proves_nothing`). Une **revue ciblée**
+  **rejoue** ses critères : un `vert` y est porté par un constat **de cette version**, jamais recopié de la
+  précédente. La section ne vaut pas pour la gate **feature**, qui relit la cohérence d'un lot et non des
+  critères.
 - **`## Constats`** : un tableau numéroté
 
   | # | Gravité | Constat | Preuve | Recommandation | Consensus |
@@ -151,6 +164,16 @@ Tu ne modifies ni les specs, ni le verdict, ni l'état SDLC.
 
   ## Synthèse
   <recommandation globale, compte par gravité, ce que tu as lu>
+
+  ## Must-validate joués
+  <gates de spec ; un critère d'acceptation par ligne, joué contre le code courant>
+
+  | Critère | Comment il a été joué | État | Preuve |
+  |---|---|---|---|
+  | AC3 | la suite de la gate | rouge | `pytest -k lot_frozen` : 1 échec, verbe inconnu |
+  | AC9 | la suite existante | vert attendu | `pytest tooling/tests` : 1126 verts sur 1128, inchangé |
+  | AC8 | la route de la story | vert | **M4** — `200` déjà rendu avant la story |
+  | AC11 | — | non jouable | la route n'existe pas ; jouable après la story du runner |
 
   ## Constats
   | # | Gravité | Constat | Preuve | Recommandation | Consensus |
