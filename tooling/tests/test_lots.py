@@ -194,7 +194,10 @@ def test_first_signature_freezes(tmp_path, run):
     sig = lot.signatures[0]
     assert sig.gate == "spec_func" and sig.signed_by and sig.date
     assert set(sig.members) == {"E-1", "E-2"}
-    assert all(len(ref) == 12 for ref in sig.members.values()), "a blob_ref per member"
+    # One blob PER DOCUMENT the gate validates; an absent document is recorded as `None`, not dropped.
+    assert all(set(docs) == {"spec-func.md"} for docs in sig.members.values()), \
+        "the spec_func gate validates exactly one document, and it is a key"
+    assert all(ref is None or len(ref) == 12 for docs in sig.members.values() for ref in docs.values())
 
     rc, _, err = run("lot", "create", "E", "LOT-1", "--stories", "E-1")
     assert rc == 1 and json.loads(err)["code"] == "lot_frozen"

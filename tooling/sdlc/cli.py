@@ -264,6 +264,10 @@ def run(argv: list[str] | None = None) -> dict:
     b = lotsub.add_parser("show", help="membres d'un lot, leur statut, et ses signatures")
     b.add_argument("epic", help="ID épic")
     b.add_argument("lot", help="ID lot")
+    b = lotsub.add_parser("gap", help="écart entre ce que le lot a signé et ce qu'il est aujourd'hui ; "
+                                      "n'écrit rien")
+    b.add_argument("epic", help="ID épic")
+    b.add_argument("lot", help="ID lot")
 
     a = sub.add_parser("worktree", help="crée/assure un git worktree par repo pour une story")
     a.add_argument("story", help="ID story"); a.add_argument("--repo", help="limiter à un repo (sinon tous ceux du ticket)")
@@ -510,6 +514,9 @@ def run(argv: list[str] | None = None) -> dict:
             stories = [x.strip() for x in args.stories.split(",") if x.strip()]
             lot = store.create(args.lot, stories, s.list_backlog(None))
             return {"epic": args.epic, "lot": lot.id, "stories": lot.stories, "frozen": lot.frozen}
+        if args.lotcmd == "gap":
+            from .lot_gap import measure
+            return measure(s.ws.root, args.epic, args.lot, s.list_backlog(None))
         lot = store.get(args.lot)
         by_id = {t.id: t for t in s.list_backlog(None)}
         # A reading renders its denominator and names what it dropped — a member that vanished from

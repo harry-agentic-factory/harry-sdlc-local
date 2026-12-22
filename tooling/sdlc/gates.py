@@ -644,15 +644,21 @@ def _lot_targets(sdlc, g: Gate, epic: str, lot_id: str, tickets: list) -> list:
     return members
 
 
-def _gate_blobs(g: Gate, root: Path, targets: list) -> dict[str, str]:
-    """What each member looked like when the gate was signed: the blob of the documents this gate validates."""
+def _gate_blobs(g: Gate, root: Path, targets: list) -> dict[str, dict[str, str | None]]:
+    """What each member looked like when the gate was signed: one blob PER DOCUMENT this gate validates.
+
+    Every document the gate validates is a **key**, present or not; an absent one is recorded as ``None``
+    rather than dropped. Joining the blobs into one string and skipping what is missing -- what this did
+    before -- makes a document that appeared later indistinguishable from a real drift, and leaves the
+    reader no way to tell which. A reading that drops an element without naming it is not a reading.
+    """
     from . import maquette
 
     docs = _MAQUETTE_DOCS.get(g.name, maquette.DOCS)
-    out: dict[str, str] = {}
+    out: dict[str, dict[str, str | None]] = {}
     for t in targets:
         d = root / t.epic / "stories" / t.id
-        out[t.id] = ",".join(blob_ref(d / name) for name in docs if (d / name).exists())
+        out[t.id] = {name: (blob_ref(d / name) if (d / name).is_file() else None) for name in docs}
     return out
 
 

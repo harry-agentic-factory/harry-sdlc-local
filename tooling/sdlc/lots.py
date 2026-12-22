@@ -26,12 +26,17 @@ class LotRefused(ValueError):
 
 @dataclass
 class Signature:
-    """One gate, passed once, on a known set. `members` maps a story to the blob of what was signed."""
+    """One gate, passed once, on a known set.
+
+    `members` maps a story to ``{document: blob | None}`` -- one blob per document the gate validates, and
+    ``None`` for one that did not exist. Not a joined string: an absent document has to stay nameable, or
+    the gap measurement cannot tell a drift from a document that appeared later.
+    """
 
     gate: str
     date: str
     signed_by: str
-    members: dict[str, str] = field(default_factory=dict)
+    members: dict[str, dict[str, str | None]] = field(default_factory=dict)
 
 
 @dataclass
@@ -131,7 +136,8 @@ class LotStore:
         self.save(sorted(lots, key=lambda l: l.id))
         return lot
 
-    def sign(self, lot_id: str, gate: str, signed_by: str, members: dict[str, str], date: str) -> Lot:
+    def sign(self, lot_id: str, gate: str, signed_by: str,
+             members: dict[str, dict[str, str | None]], date: str) -> Lot:
         """Append one signature. Earlier signatures are never rewritten."""
         lots = self.load()
         lot = next((l for l in lots if l.id == lot_id), None)

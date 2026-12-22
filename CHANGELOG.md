@@ -24,6 +24,25 @@ Kit Brain (`sdlc brain init|convert|score|judge|grade`, skill `tech-brain`, comm
   Codes de refus : `unknown_lot`, `empty_lot`, `lot_frozen`, `dep_outside_lot`, `unknown_story`,
   `foreign_story`, `superseded_story`, `duplicate_story`, `lot_needs_epic`. `GateRefused` porte désormais
   un `diagnostic` optionnel : un refus nomme **tous** les fautifs en un appel, pas le premier trouvé.
+
+- **La mesure d'écart d'un lot** : `sdlc lot gap <EPIC> <LOT-ID>` compare ce que les signatures ont figé à
+  ce que le workspace dit aujourd'hui, et rend le relevé en JSON. **Elle n'écrit rien**, donc elle se
+  rejoue autant qu'on veut, y compris pendant que le lot est en cours. Quatre écarts, tous dérivés des
+  signatures : **spec** (égalité d'empreintes), **parcours** (le statut du membre contre la destination de
+  la gate signée — un seuil **plancher** : un membre plus avancé n'est pas une dérive), **périmètre** (les
+  stories de l'épic qu'aucun lot ne porte) et **validité** (les membres `supersededBy` depuis la signature).
+  Chaque relevé porte ses dénominateurs (`members_declared` / `members_measured`) et **nomme** ce qu'il n'a
+  pas pu mesurer, avec sa raison : `story_gone`, `doc_gone`, `doc_added`. L'écart est rendu **par gate
+  signée**, jamais agrégé. Un lot sans signature est **refusé** (`lot_not_signed`), il ne rend pas un relevé
+  vide : un écart sans référentiel n'est pas « zéro écart ».
+
+### Changed
+
+- **Rupture de format de la signature d'un lot** : `members` passe de `story -> "<blob>,<blob>"` à
+  `story -> {"<document>": "<blob>|null"}` — une empreinte **par document** que la gate valide, et `null`
+  pour un document qui n'existait pas, au lieu d'être silencieusement sauté. Sans cela, un document apparu
+  après la signature était indistinguable d'une vraie dérive de spec. Aucune migration : aucun `lots.json`
+  n'existe hors des tests.
   Aucune migration : `lots.json` absent ⇒ aucun lot ⇒ comportement inchangé.
 - **Kit Brain** : construire et tenir à jour le Brain d'un projet logiciel. `sdlc brain init --out <dir> [--repos a,b]`
   écrit le squelette du gabarit v2 (21 notes, une note par dépôt, `_questions.md`, `_sources.md`, `00_inbox/`) ;
