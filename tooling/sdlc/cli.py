@@ -245,12 +245,30 @@ def run(argv: list[str] | None = None) -> dict:
                             "validate-feature : un par rôle (po, techlead), répétable ; process allégé : "
                             "un seul, rôle createur")
         a.add_argument("--review", help="revue de l'agent (review-<gate>.md) ; défaut : celle du verdict")
+        a.add_argument("--lot", metavar="<LOT-ID>",
+                       help="vise un LOT déclaré dans l'épic (cf. `lot create`) au lieu de l'épic entier. "
+                            "Tous ses membres doivent être au statut d'entrée, et chaque dépendance d'un "
+                            "membre être dans le lot ou avoir déjà passé cette gate. La signature fige le lot")
         a.add_argument("--check", action="store_true",
                        help="vérifie le CONTENU du verdict sans exiger la signature et sans rien écrire : "
                             "tout constat décidé, aucun constat inconnu, aucune décision en suspens. "
                             "À passer AVANT de signer — sinon on signe pour apprendre ce qui manque")
 
     # --- worktrees / workspace agent ---
+    lot = sub.add_parser("lot", help="lots d'un épic : un nom + une liste de stories, signés par gate")
+    lotsub = lot.add_subparsers(dest="lotcmd", required=True)
+    b = lotsub.add_parser("create", help="déclare un lot, ou remplace ses membres tant qu'il n'est pas signé")
+    b.add_argument("epic", help="ID épic")
+    b.add_argument("lot", help="ID lot (LOT-1, LOT-2…), alloué PAR ÉPIC")
+    b.add_argument("--stories", required=True, help="IDs des membres, séparés par des virgules")
+    b = lotsub.add_parser("show", help="membres d'un lot, leur statut, et ses signatures")
+    b.add_argument("epic", help="ID épic")
+    b.add_argument("lot", help="ID lot")
+    b = lotsub.add_parser("gap", help="écart entre ce que le lot a signé et ce qu'il est aujourd'hui ; "
+                                      "n'écrit rien")
+    b.add_argument("epic", help="ID épic")
+    b.add_argument("lot", help="ID lot")
+
     a = sub.add_parser("worktree", help="crée/assure un git worktree par repo pour une story")
     a.add_argument("story", help="ID story"); a.add_argument("--repo", help="limiter à un repo (sinon tous ceux du ticket)")
     a.add_argument("--branch", help="branche (sinon ticket.branch)"); a.add_argument("--base", help="branche de base")
@@ -486,8 +504,29 @@ def run(argv: list[str] | None = None) -> dict:
         signers = (load_config(resolve_workspace(args.project)).get("gates") or {}).get("signers")
         if getattr(args, "check", False):
             return check_gate(s, _GATE_CMDS[args.cmd], args.target, args.verdict, review=args.review,
-                              signers=signers)
-        return run_gate(s, _GATE_CMDS[args.cmd], args.target, args.verdict, review=args.review, signers=signers)
+                              signers=signers, lot=args.lot)
+        return run_gate(s, _GATE_CMDS[args.cmd], args.target, args.verdict, review=args.review,
+                        signers=signers, lot=args.lot)
+    if args.cmd == "lot":
+        from .lots import LotStore
+        store = LotStore(s.ws.root, args.epic)
+        if args.lotcmd == "create":
+            stories = [x.strip() for x in args.stories.split(",") if x.strip()]
+            lot = store.create(args.lot, stories, s.list_backlog(None))
+            return {"epic": args.epic, "lot": lot.id, "stories": lot.stories, "frozen": lot.frozen}
+        if args.lotcmd == "gap":
+            from .lot_gap import measure
+            return measure(s.ws.root, args.epic, args.lot, s.list_backlog(None))
+        lot = store.get(args.lot)
+        by_id = {t.id: t for t in s.list_backlog(None)}
+        # A reading renders its denominator and names what it dropped — a member that vanished from
+        # the backlog must be visible, not silently absent from the list.
+        found = [{"id": sid, "status": by_id[sid].status} for sid in lot.stories if sid in by_id]
+        missing = [sid for sid in lot.stories if sid not in by_id]
+        return {"epic": args.epic, "lot": lot.id, "stories": found,
+                "declared": len(lot.stories), "found": len(found), "missing": missing,
+                "frozen": lot.frozen,
+                "signatures": [dataclasses.asdict(sig) for sig in lot.signatures]}
     if args.cmd == "deploy-target":
         return resolve_deploy_target(load_config(resolve_workspace(args.project)), args.repo, args.env)
     if args.cmd == "journal":

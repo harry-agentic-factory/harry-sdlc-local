@@ -79,6 +79,9 @@ OTHER_FORMATS: dict[str, dict[str, tuple[str, ...]]] = {
 
 # The heading of a targeted re-review (`## Revue ciblée v2 — 2026-12-09`), the one heading that keeps a suffix.
 TARGETED_REVIEW: dict[str, str] = {"fr": "Revue ciblée", "en": "Targeted review"}
+# The section where a review of a spec states what playing each acceptance criterion returned. Its four
+# states (`rouge`, `vert`, `vert attendu`, `non jouable`) are a contract and are never translated.
+PLAYED_CRITERIA: dict[str, str] = {"fr": "Must-validate joués", "en": "Must-validate played"}
 # The row of the decision log that records the process level of a feature (`| D1 | Niveau de process | allégé | … |`).
 # Its values (`allégé`, `standard`, `renforcé`) are a contract and are never translated.
 LEVEL_DECISION: dict[str, str] = {"fr": "Niveau de process", "en": "Process level"}

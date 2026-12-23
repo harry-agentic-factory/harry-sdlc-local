@@ -21,6 +21,21 @@ une erreur fonctionnelle entre deux stories ne se voit qu'en lisant tout le lot)
    Constats numérotés `B`/`M`/`m`/`S`, preuve, recommandation, consensus ; format FIXE (Revue ciblée, Synthèse,
    Constats, Sources). Revue déjà présente et specs corrigées
    depuis ⇒ demande une **revue ciblée** (nouvelle version de la même revue), jamais un nouveau fichier.
+   **Must-validate joués** : la revue d'une spec **joue** chaque critère d'acceptation contre l'état courant du
+   code et rend son état, dans une section placée entre `## Synthèse` et `## Constats`. Quatre états :
+   `rouge` (il mord, la `Preuve` dit ce qu'il a rendu), `vert` (il ne prouve rien : **constat** `M` ou `B`, dont
+   la `Preuve` porte l'id), `vert attendu` (non-régression : une **commande** et un **chiffre** hors d'elle),
+   `non jouable` (avec sa **raison**). La gate **refuse** la revue qui enfreint cela
+   (`criterion_proves_nothing`). Une revue ciblée **rejoue** ses critères : un `vert` y est porté par un constat
+   **de cette version**.
+
+   | Critère | Comment il a été joué | État | Preuve |
+   |---|---|---|---|
+   | AC3 | la suite de la gate | rouge | `pytest -k lot_frozen` : 1 échec, verbe inconnu |
+   | AC9 | la suite existante | vert attendu | `pytest tooling/tests` : 1126 verts sur 1128, inchangé |
+   | AC8 | la route de la story | vert | **M4** — `200` déjà rendu avant la story |
+   | AC11 | — | non jouable | la route n'existe pas ; jouable après la story du runner |
+
 3. **Traitement humain** : `/process-review <chemin de la revue>` — l'humain décide point par point, le verdict
    `review-spec-func-verdict.md` (à côté de la revue) avance en `draft` puis est **signé par l'humain**.
 4. **Consignation** (seulement quand le verdict est `status: signed`) :

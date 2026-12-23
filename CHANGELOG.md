@@ -12,6 +12,48 @@ release section header is exactly `## [X.Y.Z] - YYYY-MM-DD` (its body is the tex
 Kit Brain (`sdlc brain init|convert|score|judge|grade`, skill `tech-brain`, commandes `/brain:*`), flux bugs piloté par un tracker (commande `tracker`, livrée dans le paquet, commandes `/bugs-*`), rattrapage d'un fait déjà survenu (`set-status --force-reason`), et les correctifs de leur revue ; ce que ces fonctions écrivent suit la langue du projet.
 
 ### Added
+
+- **Le lot** : un nom et une liste de stories, déclarés au niveau de l'épic, que les gates savent viser.
+  `sdlc lot create <EPIC> <LOT-ID> --stories a,b,c` et `sdlc lot show <EPIC> <LOT-ID>` ; `--lot <LOT-ID>`
+  sur `validate-spec-func`, `validate-spec-tech` et `validate-feature`, `--check` compris.
+  Recevabilité, en une phrase : **tous les membres au statut d'entrée de la gate** (égalité stricte), et
+  **chaque dépendance d'un membre dans le lot ou déjà passée par cette gate** — le seuil est lu sur la
+  gate, jamais écrit en dur. La première signature **fige** le lot : la liste des membres ne change plus
+  et repasser la même gate est refusé (`lot_frozen`). Un lot ne porte **pas de statut** : l'avancement se
+  lit sur les stories, le lot porte une signature datée par gate franchie, avec une empreinte par membre.
+  Codes de refus : `unknown_lot`, `empty_lot`, `lot_frozen`, `dep_outside_lot`, `unknown_story`,
+  `foreign_story`, `superseded_story`, `duplicate_story`, `lot_needs_epic`. `GateRefused` porte désormais
+  un `diagnostic` optionnel : un refus nomme **tous** les fautifs en un appel, pas le premier trouvé.
+
+- **La mesure d'écart d'un lot** : `sdlc lot gap <EPIC> <LOT-ID>` compare ce que les signatures ont figé à
+  ce que le workspace dit aujourd'hui, et rend le relevé en JSON. **Elle n'écrit rien**, donc elle se
+  rejoue autant qu'on veut, y compris pendant que le lot est en cours. Quatre écarts, tous dérivés des
+  signatures : **spec** (égalité d'empreintes), **parcours** (le statut du membre contre la destination de
+  la gate signée — un seuil **plancher** : un membre plus avancé n'est pas une dérive), **périmètre** (les
+  stories de l'épic qu'aucun lot ne porte) et **validité** (les membres `supersededBy` depuis la signature).
+  Chaque relevé porte ses dénominateurs (`members_declared` / `members_measured`) et **nomme** ce qu'il n'a
+  pas pu mesurer, avec sa raison : `story_gone`, `doc_gone`, `doc_added`. L'écart est rendu **par gate
+  signée**, jamais agrégé. Un lot sans signature est **refusé** (`lot_not_signed`), il ne rend pas un relevé
+  vide : un écart sans référentiel n'est pas « zéro écart ».
+
+- **La revue d'une spec joue ses critères** : une revue de gate `spec_func` ou `spec_tech` gagne une section
+  `## Must-validate joués`, entre `## Synthèse` et `## Constats`, où chaque critère d'acceptation relu porte
+  l'état qu'il rend contre le code **courant**. Quatre états : `rouge` (il mord, sa preuve est exigée), `vert`
+  (il ne prouve rien : un **constat** de gravité `M` ou `B` est exigé, nommément, pas par comptage),
+  `vert attendu` (non-régression : une commande et un chiffre hors d'elle), `non jouable` (sa raison). Un seul
+  code de refus, `criterion_proves_nothing`, levé **avant toute écriture**. Un `vert` d'une **revue ciblée**
+  doit être porté par un constat **de cette version** : une table recopiée d'une ronde antérieure est refusée.
+  La section est **optionnelle** — une revue qui n'en porte pas reste valide, et la gate `feature` n'en lit
+  aucune (`Gate.reviews_criteria`).
+
+### Changed
+
+- **Rupture de format de la signature d'un lot** : `members` passe de `story -> "<blob>,<blob>"` à
+  `story -> {"<document>": "<blob>|null"}` — une empreinte **par document** que la gate valide, et `null`
+  pour un document qui n'existait pas, au lieu d'être silencieusement sauté. Sans cela, un document apparu
+  après la signature était indistinguable d'une vraie dérive de spec. Aucune migration : aucun `lots.json`
+  n'existe hors des tests.
+  Aucune migration : `lots.json` absent ⇒ aucun lot ⇒ comportement inchangé.
 - **Kit Brain** : construire et tenir à jour le Brain d'un projet logiciel. `sdlc brain init --out <dir> [--repos a,b]`
   écrit le squelette du gabarit v2 (21 notes, une note par dépôt, `_questions.md`, `_sources.md`, `00_inbox/`) ;
   `sdlc brain score [--code DIR]*` donne le score de qualité sans modèle (`deterministic-v1`) d'un commit et ses trous.

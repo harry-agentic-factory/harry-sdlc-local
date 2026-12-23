@@ -6,6 +6,7 @@ réhydratation `get_ticket` en un appel, ordre DAG, et miroir board (FakeBoard).
 import json
 
 from sdlc import Sdlc, Workspace, FakeBoard
+from test_gates import run  # noqa: F401 -- the CLI fixture, for the gate below
 
 
 def build(tmp_path):
@@ -75,3 +76,13 @@ def test_link_artifact(tmp_path):
     sdlc = build(tmp_path)
     sdlc.link_artifact("SAMPLE-TEST-1", "spec_tech", "SAMPLE-TEST/stories/SAMPLE-TEST-1/spec-tech.md")
     assert sdlc.get_ticket("SAMPLE-TEST-1")["artifacts"]["spec_tech"].endswith("spec-tech.md")
+
+
+def test_a_story_crosses_the_real_technical_gate_with_its_played_criteria(tmp_path, run):
+    """From `create-epic` to `spec_validated` through the gate itself, with a `vert` and the finding it owes."""
+    from test_review_executes import STORIES, make_epic, play, status_of
+    ws = make_epic(tmp_path, run)
+    rc, _, err = play(ws, run, [("AC1", "la suite de la gate", "rouge", "`pytest -k x` : 1 échec"),
+                                ("AC2", "la route de la story", "vert", "**M4** — `200` rendu avant")])
+    assert rc == 0, err
+    assert status_of(run, STORIES[0], ws) == "spec_validated"
