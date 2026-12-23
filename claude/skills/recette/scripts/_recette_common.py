@@ -3,11 +3,24 @@ fichier `@` en `chmod 600`). Sorties = JSON compact filtré (contexte maigre).""
 from __future__ import annotations
 
 import json
+import re
 import sys
 
 
 def build_url(base: str, path: str) -> str:
     return base.rstrip("/") + "/" + path.lstrip("/")
+
+
+def check_path(path: str) -> str:
+    """Refuse a path that Git Bash (MSYS) rewrote on its way to us.
+
+    Git Bash turns an argument such as `/health` into `C:/Program Files/Git/health` before a Windows program sees
+    it, so the request goes to a wrong URL and answers nothing JSON. An API path never starts with a drive letter:
+    say what to do instead of calling a wrong URL. A path without the leading slash (`health`) is not rewritten."""
+    if re.match(r"^[A-Za-z]:[\\/]", path):
+        die(f"chemin réécrit par Git Bash : {path!r}. Passe-le sans `/` initial (--path health) "
+            "ou préfixe la commande de MSYS_NO_PATHCONV=1")
+    return path
 
 
 def filter_obj(obj, fields: str | None):
@@ -20,6 +33,8 @@ def filter_obj(obj, fields: str | None):
 
 
 def emit(o: dict) -> None:
+    if hasattr(sys.stdout, "reconfigure"):    # Windows: the console code page would garble accents
+        sys.stdout.reconfigure(encoding="utf-8")
     print(json.dumps(o, ensure_ascii=False))
 
 

@@ -17,7 +17,7 @@ import sys
 import tempfile
 import time
 
-from _recette_common import build_url, die, emit, filter_obj
+from _recette_common import build_url, check_path, die, emit, filter_obj
 
 
 def _curl_get(url: str, token_file: str | None) -> str:
@@ -60,6 +60,7 @@ def main(argv=None) -> None:
             base = f"http://localhost:{a.local_port}"
         if not base:
             die("ni --base ni --pf fourni")
+        check_path(a.path)
         raw = _curl_get(build_url(base, a.path), a.token_file)
         try:
             data = json.loads(raw)
